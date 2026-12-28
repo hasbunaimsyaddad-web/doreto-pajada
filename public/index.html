@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DORETO MLM — Jaringan Santri Pajada</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@1.91.0"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #047857; }
+
+        /* Page Transitions */
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Pulse Highlight for Search Result in Tree */
+        @keyframes goldPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75), 0 0 0 4px rgba(245, 158, 11, 0.35); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.2), 0 0 0 12px rgba(245, 158, 11, 0.1); }
+        }
+        .node-highlight {
+            animation: goldPulse 1.5s infinite;
+            border-color: #f59e0b !important;
+        }
+
+        /* =========================================================
+           CSS ORG-CHART TREE (Precise Connector Lines 1-5 Children)
+           ========================================================= */
+        .org-tree {
+            display: inline-flex;
+            justify-content: center;
+            padding: 1.5rem 2rem 3rem;
+            min-width: 100%;
+        }
+        .org-tree ul {
+            padding-top: 24px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .org-tree li {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 8px 0 8px;
+        }
+        /* Horizontal connectors */
+        .org-tree li::before,
+        .org-tree li::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 50%;
+            border-top: 2px solid #94a3b8;
+            width: 50%;
+            height: 24px;
+        }
+        .org-tree li::after {
+            right: auto;
+            left: 50%;
+            border-left: 2px solid #94a3b8;
+        }
+        /* Single child */
+        .org-tree li:only-child::after,
+        .org-tree li:only-child::before {
+            display: none;
+        }
+        .org-tree li:only-child {
+            padding-top: 0;
+        }
+        /* Remove outer horizontal arms on first & last child */
+        .org-tree li:first-child::before,
+        .org-tree li:last-child::after {
+            border: 0 none;
+        }
+        /* Add vertical curve back to last child */
+        .org-tree li:last-child::before {
+            border-right: 2px solid #94a3b8;
+            border-radius: 0 8px 0 0;
+        }
+        .org-tree li:first-child::after {
+            border-radius: 8px 0 0 0;
+        }
+        /* Downward line from parent to children bar */
+        .org-tree ul::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            border-left: 2px solid #94a3b8;
+            width: 0;
+            height: 24px;
+            transform: translateX(-1px);
+        }
+        /* Root node has no top connectors */
+        .org-tree > ul {
+            padding-top: 0;
+        }
+        .org-tree > ul::before {
+            display: none;
+        }
+        .org-tree > ul > li {
+            padding-top: 0;
+        }
+        .org-tree > ul > li::before,
+        .org-tree > ul > li::after {
+            display: none;
+        }
+
+        /* Indented Directory Tree */
+        .dir-tree-children {
+            position: relative;
+            margin-left: 1.25rem;
+            padding-left: 1rem;
+            border-left: 2px dashed #cbd5e1;
+        }
+        .dir-tree-item {
+            position: relative;
+        }
+        .dir-tree-item::before {
+            content: '';
+            position: absolute;
+            top: 1.35rem;
+            left: -1rem;
+            width: 1rem;
+            height: 2px;
+            background: #cbd5e1;
+        }
+
+        /* Canvas Grab Cursor */
+        .pan-canvas { cursor: grab; }
+        .pan-canvas:active { cursor: grabbing; }
+    </style>
+<style>[onclick^="fillDistDemo"],[onclick^="fillResDemo"]{display:none!important}</style></head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Modal Container -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] hidden items-center justify-center p-4">
+        <div id="modal-content" class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in"></div>
+    </div>
+
+    <!-- Node Detail Drawer / Modal -->
+    <div id="node-drawer-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[85] hidden justify-end">
+        <div id="node-drawer" class="bg-white w-full max-w-md h-full shadow-2xl overflow-y-auto p-6 fade-in flex flex-col justify-between">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+
+    <!-- App Root Container (Hash Router renders here) -->
+    <div id="app" class="flex-1 flex flex-col"></div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT: STATE, ROUTER, AUTH, TREE VIEW & DASHBOARDS   -->
+    <!-- ========================================================= -->
+    <script>
+        // =========================================================
+        // 1. KONSTANTA BISNIS RESMI DORETO (SESUAI EXCEL & PDF)
+        // =========================================================
+        const HET_PER_SLOP = 180000;
+        const HPP_PER_SLOP = 90000;
+        const ONGKIR_PER_SLOP = 3500;
+        const CASHBACK_PER_SLOP = 20000;
+        const FEE_STOKIS_PER_SLOP = 5000; // Hanya untuk >= 1 ball (20 slop)
+        const LEVELING_BUDGET = 30000;    // Pool Bonus 28.000 + Surplus 2.000
+        const SURPLUS_BASE = 2000;
+        const MIN_BALL_QTY = 20;          // 1 ball = 20 slop
+        const BASE_PRODUCT = { id: 'P1', name: 'Doreto', het: HET_PER_SLOP, hpp: HPP_PER_SLOP, ongkir: ONGKIR_PER_SLOP, cashback: CASHBACK_PER_SLOP, fee: FEE_STOKIS_PER_SLOP, leveling: LEVELING_BUDGET, layanan: 0 };
+
+        const LEVEL_BONUS = {
+            1: 5000, 2: 5000, 3: 5000, 4: 4000, 5: 3000,
+            6: 2000, 7: 1000, 8: 1000, 9: 1000, 10: 1000
+        };
+
+        const DEMO_ADMIN = { username: 'pajada_admin', password: '', name: 'Kantor Pusat Pajada' };
+        const DEMO_RESELLER_PIN = 'santri123';
+
+        const STORAGE_KEY = 'doreto_pajada_state_v2';
+        const AUTH_DIST_KEY = 'doreto_auth_distributor';
+        const AUTH_RES_KEY = 'doreto_auth_reseller';
+
+        // =========================================================
+        // 2. SEED DATA DEMO (32 NODE AKTIF + 2 PENDING, L0 s/d L4)
+        // =========================================================
+        function getInitialState() {
+            const members = [
+                // Level 0 (Root)
+                { id: 'PAJ-001', name: 'Kantor Pusat Pajada (Titik 1)', phone: '081122334401', city: 'Pajada Pusat', uplineId: null, pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-01' },
+
+                // Level 1 (5/5 under PAJ-001)
+                { id: 'PAJ-002', name: 'Ustadz Hasan Basri', phone: '081234560002', city: 'Pesantren Al-Ikhlas', uplineId: 'PAJ-001', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-05' },
+                { id: 'PAJ-003', name: 'Ahmad Fauzi', phone: '081234560003', city: 'Cipanas', uplineId: 'PAJ-001', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-06' },
+                { id: 'PAJ-004', name: 'Siti Aminah', phone: '081234560004', city: 'Cianjur Kota', uplineId: 'PAJ-001', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-07' },
+                { id: 'PAJ-005', name: 'Muhammad Ridwan', phone: '081234560005', city: 'Pacet', uplineId: 'PAJ-001', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-08' },
+                { id: 'PAJ-006', name: 'Abdul Malik', phone: '081234560006', city: 'Sukaresmi', uplineId: 'PAJ-001', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-09' },
+
+                // Level 2 under PAJ-002 (5/5)
+                { id: 'PAJ-007', name: 'Fathurrahman', phone: '081234560007', city: 'Pesantren Al-Ikhlas', uplineId: 'PAJ-002', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-12' },
+                { id: 'PAJ-008', name: 'Nurul Hidayah', phone: '081234560008', city: 'Asrama Khadijah', uplineId: 'PAJ-002', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-13' },
+                { id: 'PAJ-009', name: 'Zainal Abidin', phone: '081234560009', city: 'Kobong Baitussalam', uplineId: 'PAJ-002', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-14' },
+                { id: 'PAJ-010', name: 'Laila Fitri', phone: '081234560010', city: 'Asrama Khadijah', uplineId: 'PAJ-002', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-15' },
+                { id: 'PAJ-011', name: 'Rizky Pratama', phone: '081234560011', city: 'Cipanas', uplineId: 'PAJ-002', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-16' },
+
+                // Level 2 under PAJ-003 (3/5)
+                { id: 'PAJ-012', name: 'Dewi Sartika', phone: '081234560012', city: 'Cipanas', uplineId: 'PAJ-003', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-18' },
+                { id: 'PAJ-013', name: 'Hendra Gunawan', phone: '081234560013', city: 'Cianjur Kota', uplineId: 'PAJ-003', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-19' },
+                { id: 'PAJ-014', name: 'Rahmat Hidayat', phone: '081234560014', city: 'Pacet', uplineId: 'PAJ-003', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-20' },
+
+                // Level 2 under PAJ-004 (2/5)
+                { id: 'PAJ-015', name: 'Aisyah Putri', phone: '081234560015', city: 'Cianjur Kota', uplineId: 'PAJ-004', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-22' },
+                { id: 'PAJ-016', name: 'Salman Al-Farisi', phone: '081234560016', city: 'Warungkondang', uplineId: 'PAJ-004', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-23' },
+
+                // Level 2 under PAJ-005 (1/5)
+                { id: 'PAJ-017', name: 'Deden Kurniawan', phone: '081234560017', city: 'Pacet', uplineId: 'PAJ-005', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-10-25' },
+
+                // Level 3 under PAJ-007 (4/5)
+                { id: 'PAJ-018', name: 'Iqbal Ramadhan', phone: '081234560018', city: 'Pesantren Al-Ikhlas', uplineId: 'PAJ-007', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-01' },
+                { id: 'PAJ-019', name: 'Syarif Hidayatullah', phone: '081234560019', city: 'Pesantren Al-Ikhlas', uplineId: 'PAJ-007', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-02' },
+                { id: 'PAJ-020', name: 'Nadia Safitri', phone: '081234560020', city: 'Asrama Khadijah', uplineId: 'PAJ-007', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-03' },
+                { id: 'PAJ-021', name: 'Wahyu Saputra', phone: '081234560021', city: 'Cipanas', uplineId: 'PAJ-007', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-04' },
+
+                // Level 3 under PAJ-008 (3/5)
+                { id: 'PAJ-022', name: 'Fatimah Azzahra', phone: '081234560022', city: 'Asrama Khadijah', uplineId: 'PAJ-008', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-06' },
+                { id: 'PAJ-023', name: 'Khadijah Mubarok', phone: '081234560023', city: 'Cianjur Kota', uplineId: 'PAJ-008', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-07' },
+                { id: 'PAJ-024', name: 'Bilal Hamzah', phone: '081234560024', city: 'Sukaresmi', uplineId: 'PAJ-008', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-08' },
+
+                // Level 3 under PAJ-012 (2/5)
+                { id: 'PAJ-025', name: 'Asep Sunandar', phone: '081234560025', city: 'Cipanas', uplineId: 'PAJ-012', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-10' },
+                { id: 'PAJ-026', name: 'Ujang Rohman', phone: '081234560026', city: 'Cipanas', uplineId: 'PAJ-012', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-11' },
+
+                // Level 3 under PAJ-015 (2/5)
+                { id: 'PAJ-027', name: 'Rina Marlina', phone: '081234560027', city: 'Cianjur Kota', uplineId: 'PAJ-015', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-14' },
+                { id: 'PAJ-028', name: 'Dodi Supriadi', phone: '081234560028', city: 'Cianjur Kota', uplineId: 'PAJ-015', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-15' },
+
+                // Level 4 under PAJ-018 (2/5)
+                { id: 'PAJ-029', name: 'Ilham Akbar', phone: '081234560029', city: 'Pesantren Al-Ikhlas', uplineId: 'PAJ-018', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-20' },
+                { id: 'PAJ-030', name: 'Taufik Ismail', phone: '081234560030', city: 'Pesantren Al-Ikhlas', uplineId: 'PAJ-018', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-21' },
+
+                // Level 4 under PAJ-022 (1/5)
+                { id: 'PAJ-031', name: 'Zahra Amelia', phone: '081234560031', city: 'Asrama Khadijah', uplineId: 'PAJ-022', pin: DEMO_RESELLER_PIN, status: 'ACTIVE', joinedAt: '2026-11-25' },
+
+                // Level 4 under PAJ-025 (1/5) - PENDING APPROVAL
+                { id: 'PAJ-032', name: 'Yusuf Mansuruddin', phone: '081234560032', city: 'Cipanas', uplineId: 'PAJ-025', pin: DEMO_RESELLER_PIN, status: 'PENDING', joinedAt: '2026-12-27' },
+            ];
+
+            const transactions = [
+                { id: 'TRX-2001', date: '2026-10-05', type: 'REGISTER', memberId: 'PAJ-002', qty: 20, method: 'Transfer BSI', note: 'Paket 1 Ball Awal', status: 'APPROVED' },
+                { id: 'TRX-2002', date: '2026-10-06', type: 'REGISTER', memberId: 'PAJ-003', qty: 5, method: 'Transfer BSI', note: 'Pendaftaran awal 5 slop', status: 'APPROVED' },
+                { id: 'TRX-2003', date: '2026-10-07', type: 'REGISTER', memberId: 'PAJ-004', qty: 20, method: 'Tunai Kantor', note: 'Paket 1 Ball', status: 'APPROVED' },
+                { id: 'TRX-2004', date: '2026-10-08', type: 'REGISTER', memberId: 'PAJ-005', qty: 1, method: 'Transfer BSI', note: 'Paket 1 Slop', status: 'APPROVED' },
+                { id: 'TRX-2005', date: '2026-10-09', type: 'REGISTER', memberId: 'PAJ-006', qty: 2, method: 'Transfer BSI', note: 'Paket 2 Slop', status: 'APPROVED' },
+                { id: 'TRX-2006', date: '2026-10-12', type: 'REGISTER', memberId: 'PAJ-007', qty: 20, method: 'Transfer BSI', note: 'Paket 1 Ball Stokis', status: 'APPROVED' },
+                { id: 'TRX-2007', date: '2026-10-13', type: 'REGISTER', memberId: 'PAJ-008', qty: 3, method: 'Transfer BSI', note: 'Awal 3 slop', status: 'APPROVED' },
+                { id: 'TRX-2008', date: '2026-10-14', type: 'REGISTER', memberId: 'PAJ-009', qty: 1, method: 'Tunai Kantor', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2009', date: '2026-10-15', type: 'REGISTER', memberId: 'PAJ-010', qty: 2, method: 'Transfer BSI', note: 'Awal 2 slop', status: 'APPROVED' },
+                { id: 'TRX-2010', date: '2026-10-16', type: 'REGISTER', memberId: 'PAJ-011', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2011', date: '2026-10-18', type: 'REGISTER', memberId: 'PAJ-012', qty: 20, method: 'Transfer BSI', note: 'Paket 1 Ball', status: 'APPROVED' },
+                { id: 'TRX-2012', date: '2026-10-19', type: 'REGISTER', memberId: 'PAJ-013', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2013', date: '2026-10-20', type: 'REGISTER', memberId: 'PAJ-014', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2014', date: '2026-10-22', type: 'REGISTER', memberId: 'PAJ-015', qty: 5, method: 'Tunai Kantor', note: 'Awal 5 slop', status: 'APPROVED' },
+                { id: 'TRX-2015', date: '2026-10-23', type: 'REGISTER', memberId: 'PAJ-016', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2016', date: '2026-10-25', type: 'REGISTER', memberId: 'PAJ-017', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2017', date: '2026-11-01', type: 'REGISTER', memberId: 'PAJ-018', qty: 20, method: 'Transfer BSI', note: 'Paket 1 Ball', status: 'APPROVED' },
+                { id: 'TRX-2018', date: '2026-11-02', type: 'REGISTER', memberId: 'PAJ-019', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2019', date: '2026-11-03', type: 'REGISTER', memberId: 'PAJ-020', qty: 2, method: 'Transfer BSI', note: 'Awal 2 slop', status: 'APPROVED' },
+                { id: 'TRX-2020', date: '2026-11-04', type: 'REGISTER', memberId: 'PAJ-021', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2021', date: '2026-11-06', type: 'REGISTER', memberId: 'PAJ-022', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2022', date: '2026-11-07', type: 'REGISTER', memberId: 'PAJ-023', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2023', date: '2026-11-08', type: 'REGISTER', memberId: 'PAJ-024', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2024', date: '2026-11-10', type: 'REGISTER', memberId: 'PAJ-025', qty: 2, method: 'Transfer BSI', note: 'Awal 2 slop', status: 'APPROVED' },
+                { id: 'TRX-2025', date: '2026-11-11', type: 'REGISTER', memberId: 'PAJ-026', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2026', date: '2026-11-14', type: 'REGISTER', memberId: 'PAJ-027', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2027', date: '2026-11-15', type: 'REGISTER', memberId: 'PAJ-028', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2028', date: '2026-11-20', type: 'REGISTER', memberId: 'PAJ-029', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2029', date: '2026-11-21', type: 'REGISTER', memberId: 'PAJ-030', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                { id: 'TRX-2030', date: '2026-11-25', type: 'REGISTER', memberId: 'PAJ-031', qty: 1, method: 'Transfer BSI', note: 'Awal 1 slop', status: 'APPROVED' },
+                // Repeat Order Approved
+                { id: 'TRX-2031', date: '2026-12-10', type: 'REPEAT', memberId: 'PAJ-002', qty: 20, method: 'Transfer BSI', note: 'Stok bulanan 1 Ball', status: 'APPROVED' },
+                // PENDING Transactions
+                { id: 'TRX-2032', date: '2026-12-27', type: 'REGISTER', memberId: 'PAJ-032', qty: 5, method: 'Transfer BSI', note: 'Pendaftaran baru via Asep Sunandar', status: 'PENDING' },
+                { id: 'TRX-2033', date: '2026-12-28', type: 'REPEAT', memberId: 'PAJ-003', qty: 20, method: 'Transfer BSI', note: 'Repeat order 1 Ball (Aktifkan Fee Stokis)', status: 'PENDING' },
+            ];
+            return { members, transactions };
+        }
+
+        // =========================================================
+        // 3. STATE & AUTH HELPERS
+        // =========================================================
+        let state = withDummy(loadState());
+        let uiState = {
+            distTab: 'overview',
+            resTab: 'overview',
+            treeMode: 'org', // 'org' | 'dir'
+            treeZoom: 1,
+            treeMaxDepth: 10,
+            treeShowEmpty: true,
+            treeSearch: '',
+            treeCollapsed: {}, // { [id]: true }
+            treeCustomRoot: null,
+            regPrefillUpline: null,
+            dirSearch: '',
+            dirFilterStokis: 'ALL'
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return getInitialState();
+        }
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { showToast('Penyimpanan browser penuh, data belum tersimpan.', 'error'); }
+        }
+
+        function getDistSession() {
+            try { return JSON.parse(localStorage.getItem(AUTH_DIST_KEY)); } catch (e) { return null; }
+        }
+        function getResSession() {
+            try { return JSON.parse(localStorage.getItem(AUTH_RES_KEY)); } catch (e) { return null; }
+        }
+        function logoutDistributor() {
+            localStorage.removeItem(AUTH_DIST_KEY);
+            showToast('Anda telah keluar dari Portal Distributor.', 'info');
+            navigate('#/login-distributor');
+        }
+        function logoutReseller() {
+            localStorage.removeItem(AUTH_RES_KEY);
+            uiState.treeCustomRoot = null;
+            showToast('Anda telah keluar dari Portal Reseller.', 'info');
+            navigate('#/login-reseller');
+        }
+
+        function formatRp(n) {
+            return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+        }
+
+        function calcOrder(qty, prod) {
+            const p = prod || BASE_PRODUCT;
+            qty = Math.max(1, parseInt(qty) || 1);
+            const isGrosir = qty >= MIN_BALL_QTY;
+            const het = qty * p.het;
+            const cashback = qty * p.cashback;
+            const feeStokis = isGrosir ? qty * p.fee : 0;
+            const discount = cashback + feeStokis;
+            const netPay = het - discount;
+            const labaKotor = het - qty * (p.hpp + p.ongkir + p.leveling + p.layanan) - discount;
+            return { qty, isGrosir, het, cashback, feeStokis, discount, netPay, labaKotor, leveling: qty * p.leveling };
+        }
+
+        function getMember(id) {
+            return state.members.find(m => m.id === id);
+        }
+        function getDirectDownlines(uplineId) {
+            return state.members.filter(m => m.uplineId === uplineId);
+        }
+        function getMemberDepth(id) {
+            let depth = 0;
+            let cur = getMember(id);
+            while (cur && cur.uplineId && depth < 15) {
+                depth++;
+                cur = getMember(cur.uplineId);
+            }
+            return depth;
+        }
+        function getAllDescendantsCount(id) {
+            let count = 0;
+            const children = getDirectDownlines(id);
+            children.forEach(c => {
+                count += 1 + getAllDescendantsCount(c.id);
+            });
+            return count;
+        }
+        function getMemberStats(memberId) {
+            const approvedTxs = state.transactions.filter(t => t.memberId === memberId && t.status === 'APPROVED');
+            let totalSlop = 0, totalCashback = 0, totalStokis = 0, isStokis = false;
+            approvedTxs.forEach(t => {
+                const c = calcOrder(t.qty, t.product);
+                totalSlop += c.qty;
+                totalCashback += c.cashback;
+                totalStokis += c.feeStokis;
+                if (c.isGrosir) isStokis = true;
+            });
+            const bonusLogs = getBonusLogsForMember(memberId);
+            const totalBonus = bonusLogs.reduce((s, b) => s + b.amount, 0);
+            return { totalSlop, totalCashback, totalStokis, isStokis, totalBonus, bonusLogs };
+        }
+        function getBonusLogsForMember(targetId) {
+            const logs = [];
+            state.transactions.filter(t => t.status === 'APPROVED').forEach(tx => {
+                let cur = getMember(tx.memberId);
+                let level = 0;
+                while (cur && cur.uplineId && level < 10) {
+                    level++;
+                    if (cur.uplineId === targetId) {
+                        const rate = LEVEL_BONUS[level] || 0;
+                        const buyer = getMember(tx.memberId);
+                        logs.push({
+                            txId: tx.id, date: tx.date, level,
+                            fromId: tx.memberId, fromName: buyer ? buyer.name : tx.memberId,
+                            qty: tx.qty, rate, amount: tx.qty * rate
+                        });
+                        break;
+                    }
+                    cur = getMember(cur.uplineId);
+                }
+            });
+            return logs.sort((a, b) => b.txId.localeCompare(a.txId));
+        }
+
+        // Hitung surplus leveling aktual (dasar Rp 2.000 + sisa level tanpa upline)
+        function calcDistributorTotals() {
+            const approved = state.transactions.filter(t => t.status === 'APPROVED');
+            let slopEcer = 0, slopGrosir = 0, omzet = 0, labaKotor = 0, bonusPaid = 0, totalPool = 0;
+            approved.forEach(tx => {
+                const c = calcOrder(tx.qty, tx.product);
+                if (c.isGrosir) slopGrosir += c.qty; else slopEcer += c.qty;
+                omzet += c.het;
+                totalPool += c.leveling;
+                labaKotor += c.labaKotor;
+                // hitung bonus terbayar ke upline
+                let cur = getMember(tx.memberId);
+                let lvl = 0;
+                while (cur && cur.uplineId && lvl < 10) {
+                    lvl++;
+                    bonusPaid += tx.qty * (LEVEL_BONUS[lvl] || 0);
+                    cur = getMember(cur.uplineId);
+                }
+            });
+            const totalSlop = slopEcer + slopGrosir;
+            const surplusLeveling = totalPool - bonusPaid;
+            return {
+                totalSlop, slopEcer, slopGrosir, omzet, labaKotor,
+                bonusPaid, surplusLeveling, totalProfit: labaKotor + surplusLeveling
+            };
+        }
+
+        // =========================================================
+        // 4. TOAST & CUSTOM MODAL
+        // =========================================================
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const bg = type === 'success' ? 'bg-emerald-800 border-emerald-600' : type === 'error' ? 'bg-red-700 border-red-500' : 'bg-slate-800 border-slate-600';
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
+            const el = document.createElement('div');
+            el.className = `${bg} text-white border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 pointer-events-auto fade-in`;
+            el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            lucide.createIcons({ nodes: [el] });
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3500);
+        }
+
+        function showModal(title, bodyHtml, onConfirm, confirmLabel = 'Ya, Lanjutkan', confirmClass = 'bg-emerald-600 hover:bg-emerald-700') {
+            const overlay = document.getElementById('modal-overlay');
+            document.getElementById('modal-content').innerHTML = `
+                <div class="p-6">
+                    <h3 class="text-lg font-bold text-slate-900">${title}</h3>
+                    <div class="text-sm text-slate-600 mt-2 leading-relaxed">${bodyHtml}</div>
+                    <div class="flex justify-end gap-2 mt-6">
+                        <button onclick="closeModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
+                        <button id="modal-confirm-btn" class="px-4 py-2 text-sm font-bold text-white ${confirmClass} rounded-xl transition">${confirmLabel}</button>
+                    </div>
+                </div>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            document.getElementById('modal-confirm-btn').onclick = () => { closeModal(); if (onConfirm) onConfirm(); };
+        }
+        function closeModal() {
+            const o = document.getElementById('modal-overlay');
+            o.classList.add('hidden');
+            o.classList.remove('flex');
+        }
+
+        function resetDemoData() {
+            showModal(
+                'Reset Data Demo?',
+                'Seluruh perubahan transaksi, member baru, dan saldo akan dikembalikan ke data awal (32 node demo).',
+                () => {
+                    state = withDummy(getInitialState());
+                    saveState();
+                    uiState.treeCollapsed = {};
+                    uiState.treeCustomRoot = null;
+                    renderRoute();
+                    showToast('Data demo berhasil direset.', 'success');
+                },
+                'Reset Sekarang',
+                'bg-red-600 hover:bg-red-700'
+            );
+        }
+
+        // =========================================================
+        // 5. HASH ROUTER & AUTH GUARD
+        // =========================================================
+        function navigate(hash) {
+            if (window.location.hash === hash) {
+                renderRoute();
+            } else {
+                window.location.hash = hash;
+            }
+        }
+        window.addEventListener('hashchange', renderRoute);
+
+        function renderRoute() {
+            const hash = window.location.hash || '#/';
+            const app = document.getElementById('app');
+
+            // Auth Guards
+            if (hash === '#/distributor' && !getDistSession()) {
+                window.location.hash = '#/login-distributor';
+                return;
+            }
+            if (hash === '#/reseller' && !getResSession()) {
+                window.location.hash = '#/login-reseller';
+                return;
+            }
+
+            if (hash === '#/login-distributor') {
+                app.innerHTML = renderLoginDistributor();
+            } else if (hash === '#/login-reseller') {
+                app.innerHTML = renderLoginReseller();
+            } else if (hash === '#/distributor') {
+                app.innerHTML = renderDistributorLayout();
+                renderDistTabContent();
+            } else if (hash === '#/reseller') {
+                app.innerHTML = renderResellerLayout();
+                renderResTabContent();
+            } else {
+                app.innerHTML = renderLandingPage();
+            }
+
+            lucide.createIcons();
+            window.scrollTo({ top: 0 });
+        }
+
+        // =========================================================
+        // 6. HALAMAN 1: BERANDA PUBLIK (#/)
+        // 6. HALAMAN 1: BERANDA PUBLIK (#/) — TANPA PERBANDINGAN STRUKTUR BIAYA PER SLOP
+        function renderLandingPage() {
+            let bonusRows = '';
+            for (let l = 1; l <= 10; l++) {
+                const cnt = Math.pow(5, l);
+                bonusRows += `
+                    <tr class="hover:bg-emerald-50/50 transition">
+                        <td class="px-5 py-3 font-semibold text-slate-800">Level ${l}</td>
+                        <td class="px-5 py-3 text-right text-slate-600">${cnt.toLocaleString('id-ID')} ID</td>
+                        <td class="px-5 py-3 text-right font-bold text-emerald-700">${formatRp(LEVEL_BONUS[l])}</td>
+                        <td class="px-5 py-3 text-right font-semibold text-slate-900">${formatRp(cnt * LEVEL_BONUS[l])}</td>
+                    </tr>
+                `;
+            }
+
+            return `
+            <div class="flex flex-col min-h-screen bg-slate-50">
+                <!-- Header -->
+                <header class="bg-white/95 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-40">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('#/')">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 flex items-center justify-center text-white shadow-md">
+                                <i data-lucide="leaf" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h1 class="font-extrabold text-base sm:text-lg leading-tight text-emerald-950">DORETO <span class="text-emerald-600">MLM</span></h1>
+                                <p class="text-[10px] font-semibold text-emerald-700 uppercase tracking-wider">Jaringan Santri Pajada</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="#/login-reseller" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5">
+                                <i data-lucide="users" class="w-4 h-4"></i> Login Reseller
+                            </a>
+                            <a href="#/login-distributor" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 text-amber-300 shadow-sm transition flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i> Login Distributor
+                            </a>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Hero -->
+                <section class="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-950 text-white">
+                    <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#a7f3d0 1px, transparent 1px); background-size: 26px 26px;"></div>
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 relative z-10 grid lg:grid-cols-12 gap-10 items-center">
+                        <div class="lg:col-span-7 space-y-6">
+                            <span class="inline-flex items-center gap-2 bg-emerald-700/60 border border-emerald-500/40 rounded-full px-4 py-1.5 text-xs font-semibold text-emerald-100">
+                                <span class="w-2 h-2 rounded-full bg-amber-300"></span> Program Kemitraan Resmi Jaringan Santri Pajada
+                            </span>
+                            <h2 class="text-3xl sm:text-5xl font-extrabold leading-tight">
+                                Rokok Rempah <span class="text-emerald-300">DORETO</span><br>
+                                Sistem Matrix 5 × 10 Level
+                            </h2>
+                            <p class="text-emerald-100/90 text-base sm:text-lg max-w-2xl leading-relaxed">
+                                Cukup mulai dengan <strong>1 slop (Rp 180.000)</strong>, langsung nikmati <strong>cashback Rp 20.000/slop</strong>, tambahan <strong>Fee Stokis Rp 5.000/slop</strong> untuk pembelian minimal <strong>1 ball (20 slop)</strong>, serta bonus titik jaringan hingga 10 level.
+                            </p>
+                            <div class="flex flex-wrap gap-3 pt-2">
+                                <a href="#/login-reseller" class="bg-white text-emerald-900 hover:bg-emerald-50 font-bold px-6 py-3.5 rounded-xl shadow-lg transition flex items-center gap-2">
+                                    <i data-lucide="users" class="w-5 h-5"></i> Portal Reseller
+                                </a>
+                                <a href="#/login-distributor" class="bg-slate-900/80 hover:bg-slate-900 border border-amber-400/50 text-amber-300 font-bold px-6 py-3.5 rounded-xl transition flex items-center gap-2">
+                                    <i data-lucide="building-2" class="w-5 h-5"></i> Portal Distributor
+                                </a>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-5">
+                            <div class="bg-white text-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl border border-emerald-100">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">HET Resmi</span>
+                                    <span class="text-xs font-semibold text-slate-500">Asumsi 1 Ball = 20 Slop</span>
+                                </div>
+                                <div class="flex items-baseline gap-2 mb-5">
+                                    <span class="text-4xl font-extrabold text-emerald-900">Rp 180.000</span>
+                                    <span class="text-slate-500 text-sm">/ slop</span>
+                                </div>
+                                <div class="space-y-2.5 text-sm border-t border-slate-100 pt-4">
+                                    <div class="flex justify-between p-3 bg-emerald-50 rounded-xl">
+                                        <span class="font-medium text-emerald-900">Cashback Reseller</span>
+                                        <span class="font-bold text-emerald-700">- Rp 20.000</span>
+                                    </div>
+                                    <div class="flex justify-between p-3 bg-amber-50 rounded-xl border border-amber-200/70">
+                                        <span class="font-medium text-amber-900">Fee Stokis (≥ 1 Ball / 20 Slop)</span>
+                                        <span class="font-bold text-amber-700">- Rp 5.000</span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 mt-4 text-center">
+                                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                        <p class="text-[11px] text-slate-500 font-medium">Modal &lt; 1 Ball</p>
+                                        <p class="text-base font-extrabold text-slate-900">Rp 160.000</p>
+                                    </div>
+                                    <div class="bg-emerald-600 text-white p-3 rounded-xl shadow-md">
+                                        <p class="text-[11px] text-emerald-100 font-medium">Modal ≥ 1 Ball</p>
+                                        <p class="text-base font-extrabold">Rp 155.000</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3 Langkah -->
+                <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                    <div class="text-center max-w-2xl mx-auto mb-10">
+                        <span class="text-emerald-600 font-bold text-xs uppercase tracking-widest">Pohon Jaringan Matrix 5</span>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">3 Langkah Duplikasi Estafet</h3>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center mb-4">1</div>
+                            <h4 class="font-bold text-lg text-slate-900 mb-2">Gabung & Beli 1 Slop</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">Beli minimal 1 slop DORETO seharga Rp 180.000 dan langsung dapatkan cashback Rp 20.000. Sistem berbasis ID (1 orang boleh multi-ID).</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center mb-4">2</div>
+                            <h4 class="font-bold text-lg text-slate-900 mb-2">Duplikasi 5 Orang</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">Ajak 5 orang untuk melakukan hal yang sama. Setiap ID memiliki maksimal 5 slot downline langsung.</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white font-extrabold text-lg flex items-center justify-center mb-4">3</div>
+                            <h4 class="font-bold text-lg text-slate-900 mb-2">Estafet s/d Level 10</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">Setiap pembelian di jaringan Anda (L1–L10) menghasilkan bonus titik otomatis yang langsung masuk ke akun saat disetujui pusat.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Tabel Bonus Matrix 5 -->
+                <section class="bg-white border-t border-slate-200 py-14 w-full">
+                    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h3 class="text-2xl font-extrabold text-slate-900 text-center mb-2">Tabel Bonus Titik Matrix 5 × 10 Level</h3>
+                        <p class="text-sm text-slate-500 text-center mb-8">Total alokasi bonus titik Rp 28.000/slop dari pool Rp 30.000/slop (Surplus dasar Rp 2.000/slop).</p>
+                        <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-emerald-800 text-white">
+                                        <tr>
+                                            <th class="px-5 py-3.5">Level</th>
+                                            <th class="px-5 py-3.5 text-right">Jumlah ID (5<sup>n</sup>)</th>
+                                            <th class="px-5 py-3.5 text-right">Bonus Titik / ID</th>
+                                            <th class="px-5 py-3.5 text-right">Potensi Bonus Level</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">${bonusRows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="bg-slate-900 text-slate-400 text-xs py-6 text-center mt-auto">
+                    &copy; 2026 <strong class="text-white">DORETO MLM — Jaringan Santri Pajada</strong>. Semua hak dilindungi.
+                </footer>
+            </div>`;
+        }
+
+        // =========================================================
+        // 7. HALAMAN 2: LOGIN KHUSUS DISTRIBUTOR (#/login-distributor)
+        // =========================================================
+        function renderLoginDistributor() {
+            return `
+            <div class="min-h-screen bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
+                <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#fbbf24 1px, transparent 1px); background-size: 32px 32px;"></div>
+                <div class="w-full max-w-md relative z-10 fade-in">
+                    <div class="mb-6">
+                        <a href="#/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-amber-300 transition">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Beranda
+                        </a>
+                    </div>
+                    <div class="bg-slate-900/90 backdrop-blur-xl border border-amber-500/30 rounded-3xl p-7 sm:p-8 shadow-2xl text-white">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow-lg">
+                                <i data-lucide="shield-check" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Akses Khusus Pusat</span>
+                                <h1 class="text-xl font-extrabold leading-tight">Portal Distributor</h1>
+                                <p class="text-xs text-slate-400">Kantor Pusat Pajada</p>
+                            </div>
+                        </div>
+
+                        <form onsubmit="handleDistLogin(event)" class="space-y-4">
+                            <div id="dist-login-error" class="hidden bg-red-500/15 border border-red-500/40 text-red-200 text-xs px-3.5 py-2.5 rounded-xl"></div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Username / ID Admin</label>
+                                <input id="dist-username" type="text" required placeholder="Masukkan username admin" class="w-full px-4 py-3 text-sm bg-slate-800/80 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+                                <div class="relative">
+                                    <input id="dist-password" type="password" required placeholder="Masukkan password" class="w-full px-4 py-3 pr-11 text-sm bg-slate-800/80 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20">
+                                    <button type="button" onclick="togglePass('dist-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-300">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold py-3.5 rounded-xl shadow-lg shadow-amber-900/30 transition flex items-center justify-center gap-2">
+                                <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Dashboard Distributor
+                            </button>
+                        </form>
+
+                        <!-- Info Akun Demo Distributor -->
+                        <div class="mt-6 pt-5 border-t border-slate-800">
+                            <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5 text-xs">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-bold text-amber-300 flex items-center gap-1.5"><i data-lucide="key-round" class="w-3.5 h-3.5"></i> Info Akun Demo Distributor</span>
+                                    <button type="button" onclick="fillDistDemo()" class="text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-2.5 py-1 rounded-lg transition">Isi Otomatis</button>
+                                </div>
+                                <div class="text-slate-300 space-y-0.5 font-mono text-[11px]">
+                                    <div>Username: <span class="text-white font-semibold">${DEMO_ADMIN.username}</span></div>
+                                    <div>Password: <span class="text-white font-semibold">${DEMO_ADMIN.password}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function fillDistDemo() {
+            document.getElementById('dist-username').value = DEMO_ADMIN.username;
+            document.getElementById('dist-password').value = DEMO_ADMIN.password;
+        }
+        function handleDistLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('dist-username').value.trim();
+            const p = document.getElementById('dist-password').value;
+            const err = document.getElementById('dist-login-error');
+            if (u === DEMO_ADMIN.username && p === DEMO_ADMIN.password) {
+                localStorage.setItem(AUTH_DIST_KEY, JSON.stringify({ username: u, name: DEMO_ADMIN.name, loggedInAt: Date.now() }));
+                showToast('Selamat datang di Dashboard Distributor!', 'success');
+                navigate('#/distributor');
+            } else {
+                err.textContent = 'Username atau password admin tidak sesuai.';
+                err.classList.remove('hidden');
+            }
+        }
+
+        // =========================================================
+        // 8. HALAMAN 3: LOGIN KHUSUS RESELLER (#/login-reseller)
+        // =========================================================
+        function renderLoginReseller() {
+            const sampleIds = ['PAJ-001', 'PAJ-002', 'PAJ-003', 'PAJ-007'];
+            const demoButtons = sampleIds.map(id => {
+                const m = getMember(id);
+                if (!m) return '';
+                return `
+                    <button type="button" onclick="fillResDemo('${id}')" class="text-left p-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 transition flex items-center justify-between gap-2">
+                        <div class="truncate">
+                            <span class="font-bold text-emerald-800 text-[11px]">${id}</span>
+                            <span class="text-[11px] text-slate-600 ml-1">${m.name.split(' ')[0]}</span>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-600">L${getMemberDepth(id)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            return `
+            <div class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-100 flex items-center justify-center p-4 relative overflow-hidden">
+                <div class="absolute inset-0 opacity-30" style="background-image: radial-gradient(#10b981 0.8px, transparent 0.8px); background-size: 24px 24px;"></div>
+                <div class="w-full max-w-md relative z-10 fade-in">
+                    <div class="mb-6">
+                        <a href="#/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-600 transition">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Beranda
+                        </a>
+                    </div>
+                    <div class="bg-white border border-emerald-200 rounded-3xl p-7 sm:p-8 shadow-xl shadow-emerald-900/5">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center shadow-md shadow-emerald-200">
+                                <i data-lucide="users" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Komunitas Mitra</span>
+                                <h1 class="text-xl font-extrabold text-slate-900 leading-tight">Portal Reseller</h1>
+                                <p class="text-xs text-slate-500">Santri Pajada</p>
+                            </div>
+                        </div>
+
+                        <form onsubmit="handleResLogin(event)" class="space-y-4">
+                            <div id="res-login-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl"></div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">ID Reseller / No. WhatsApp</label>
+                                <input id="res-identifier" type="text" required placeholder="Contoh: PAJ-001 atau 0812..." class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password / PIN Akun</label>
+                                <div class="relative">
+                                    <input id="res-password" type="password" required placeholder="Masukkan password/PIN" class="w-full px-4 py-3 pr-11 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+                                    <button type="button" onclick="togglePass('res-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
+                                <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Portal Reseller
+                            </button>
+                        </form>
+
+                        <!-- Akun Demo Reseller -->
+                        <div class="mt-6 pt-5 border-t border-slate-100">
+                            <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-emerald-900">Akun Demo Reseller</span>
+                                    <span class="text-[10px] font-mono bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-700">PIN: ${DEMO_RESELLER_PIN}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mb-2">Klik salah satu ID untuk mengisi otomatis:</p>
+                                <div class="grid grid-cols-2 gap-1.5">${demoButtons}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function fillResDemo(id) {
+            document.getElementById('res-identifier').value = id;
+            document.getElementById('res-password').value = DEMO_RESELLER_PIN;
+        }
+        function handleResLogin(e) {
+            e.preventDefault();
+            const idOrPhone = document.getElementById('res-identifier').value.trim().toUpperCase();
+            const rawPhone = document.getElementById('res-identifier').value.trim();
+            const pin = document.getElementById('res-password').value;
+            const err = document.getElementById('res-login-error');
+
+            const member = state.members.find(m => m.id.toUpperCase() === idOrPhone || m.phone === rawPhone);
+            if (!member || member.pin !== pin) {
+                err.textContent = 'ID Reseller / No. WA atau Password/PIN tidak ditemukan.';
+                err.classList.remove('hidden');
+                return;
+            }
+            localStorage.setItem(AUTH_RES_KEY, JSON.stringify({ memberId: member.id, name: member.name, loggedInAt: Date.now() }));
+            uiState.treeCustomRoot = null;
+            showToast(`Selamat datang, ${member.name}!`, 'success');
+            navigate('#/reseller');
+        }
+        function togglePass(inputId, btn) {
+            const inp = document.getElementById(inputId);
+            const isPass = inp.type === 'password';
+            inp.type = isPass ? 'text' : 'password';
+            btn.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            lucide.createIcons({ nodes: [btn] });
+        }
+
+        // =========================================================
+        // 9. KOMPONEN REUSABLE: INTERACTIVE TREE VIEW (ORG & DIR)
+        // =========================================================
+        function buildTreeViewHTML(defaultRootId, context) {
+            const rootId = uiState.treeCustomRoot && getMember(uiState.treeCustomRoot) ? uiState.treeCustomRoot : defaultRootId;
+            const rootMember = getMember(rootId);
+            if (!rootMember) return '<div class="p-8 text-center text-slate-400">Node root tidak ditemukan.</div>';
+
+            const q = (uiState.treeSearch || '').trim().toLowerCase();
+            const showResetRoot = rootId !== defaultRootId;
+
+            const toolbar = `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <!-- Mode Switch -->
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1">
+                            <button onclick="setTreeMode('org')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${uiState.treeMode === 'org' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                                <i data-lucide="git-fork" class="w-3.5 h-3.5"></i> Bagan Pohon
+                            </button>
+                            <button onclick="setTreeMode('dir')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${uiState.treeMode === 'dir' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                                <i data-lucide="list-tree" class="w-3.5 h-3.5"></i> Direktori List
+                            </button>
+                        </div>
+
+                        <!-- Search -->
+                        <div class="flex-1 min-w-[200px] max-w-sm flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input id="tree-search-input" type="text" value="${uiState.treeSearch}" onkeydown="if(event.key==='Enter') runTreeSearch('${defaultRootId}')" placeholder="Cari ID / Nama di tree..." class="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <button onclick="runTreeSearch('${defaultRootId}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">Cari</button>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select onchange="uiState.treeMaxDepth=parseInt(this.value); refreshActiveView();" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
+                                <option value="10" ${uiState.treeMaxDepth === 10 ? 'selected' : ''}>Semua Level</option>
+                                <option value="2" ${uiState.treeMaxDepth === 2 ? 'selected' : ''}>s.d. Level 2</option>
+                                <option value="3" ${uiState.treeMaxDepth === 3 ? 'selected' : ''}>s.d. Level 3</option>
+                                <option value="4" ${uiState.treeMaxDepth === 4 ? 'selected' : ''}>s.d. Level 4</option>
+                            </select>
+                            <button onclick="expandAllTree()" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Expand All</button>
+                            <button onclick="collapseAllTree('${rootId}')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Collapse All</button>
+                            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                                <input type="checkbox" ${uiState.treeShowEmpty ? 'checked' : ''} onchange="uiState.treeShowEmpty=this.checked; refreshActiveView();" class="accent-emerald-600">
+                                Slot Kosong
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                        <div class="flex flex-wrap items-center gap-3 text-slate-600">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Root/Anda</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Stokis Aktif</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Reseller Aktif</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-dashed border-amber-500 bg-amber-50"></span> Pending Acc</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border border-dashed border-slate-400"></span> Slot Kosong</span>
+                        </div>
+                        ${showResetRoot ? `<button onclick="uiState.treeCustomRoot=null; refreshActiveView();" class="text-emerald-700 hover:underline font-bold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3 h-3"></i> Kembali ke Root Utama (${defaultRootId})</button>` : ''}
+                    </div>
+                </div>
+            `;
+
+            if (uiState.treeMode === 'org') {
+                const treeHTML = renderOrgNode(rootMember, 0, rootId, q, context);
+                return `
+                    ${toolbar}
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs">
+                            <span class="text-slate-500 flex items-center gap-1.5"><i data-lucide="move" class="w-3.5 h-3.5"></i> Geser kanvas (drag) atau scroll untuk menjelajahi seluruh jaringan</span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="changeZoom(-0.15)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold">-</button>
+                                <span id="zoom-label" class="w-12 text-center font-bold text-slate-700">${Math.round(uiState.treeZoom * 100)}%</span>
+                                <button onclick="changeZoom(0.15)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold">+</button>
+                                <button onclick="resetZoom()" class="px-2 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold ml-1">100%</button>
+                            </div>
+                        </div>
+                        <div id="org-pan-container" class="overflow-auto max-h-[68vh] pan-canvas bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:18px_18px]">
+                            <div id="org-zoom-inner" style="transform: scale(${uiState.treeZoom}); transform-origin: top center; transition: transform 0.15s ease;">
+                                <div class="org-tree">
+                                    <ul>${treeHTML}</ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const dirHTML = renderDirNode(rootMember, 0, rootId, q, context);
+                return `
+                    ${toolbar}
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 overflow-x-auto max-h-[70vh] overflow-y-auto">
+                        ${dirHTML}
+                    </div>
+                `;
+            }
+        }
+
+        function getNodeCardHTML(member, relLevel, isRoot, isMatch, context) {
+            const st = getMemberStats(member.id);
+            const children = getDirectDownlines(member.id);
+            const totalDesc = getAllDescendantsCount(member.id);
+            const absLevel = getMemberDepth(member.id);
+
+            let cardStyle = 'bg-white border-emerald-200 hover:border-emerald-500';
+            let badge = `<span class="text-[9px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full">Aktif</span>`;
+            if (isRoot) {
+                cardStyle = 'bg-emerald-900 text-white border-emerald-700 shadow-lg';
+                badge = `<span class="text-[9px] font-bold bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full">${context === 'reseller' ? 'Anda' : 'Root'}</span>`;
+            } else if (member.status === 'PENDING') {
+                cardStyle = 'bg-amber-50 border-amber-400 border-dashed';
+                badge = `<span class="text-[9px] font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-full">Menunggu Acc</span>`;
+            } else if (st.isStokis) {
+                cardStyle = 'bg-white border-amber-400 ring-1 ring-amber-200';
+                badge = `<span class="text-[9px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">★ Stokis</span>`;
+            }
+
+            const highlightClass = isMatch ? 'node-highlight' : '';
+            return `
+                <div id="tree-node-${member.id}" onclick="openNodeDrawer('${member.id}', '${context}')" class="cursor-pointer rounded-2xl border-2 p-2.5 w-[158px] text-left shadow-sm hover:shadow-md transition select-none ${cardStyle} ${highlightClass}">
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <span class="text-[10px] font-extrabold ${isRoot ? 'text-emerald-300' : 'text-emerald-700'}">${member.id}</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${isRoot ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}">L${absLevel}</span>
+                    </div>
+                    <div class="text-xs font-bold truncate ${isRoot ? 'text-white' : 'text-slate-900'}" title="${member.name}">${member.name}</div>
+                    <div class="flex items-center justify-between mt-1.5 mb-1">
+                        ${badge}
+                        <span class="text-[10px] font-semibold ${isRoot ? 'text-emerald-200' : 'text-slate-500'}">${st.totalSlop} slop</span>
+                    </div>
+                    <div class="pt-1.5 border-t ${isRoot ? 'border-white/15 text-emerald-100' : 'border-slate-100 text-slate-500'} flex items-center justify-between text-[10px] font-semibold">
+                        <span>Slot: ${children.length}/5</span>
+                        <span>Tim: ${totalDesc} ID</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderOrgNode(member, relLevel, rootId, q, context) {
+            const children = getDirectDownlines(member.id);
+            const isCollapsed = !!uiState.treeCollapsed[member.id];
+            const isRoot = member.id === rootId;
+            const isMatch = q && (member.id.toLowerCase().includes(q) || member.name.toLowerCase().includes(q));
+            const totalDesc = getAllDescendantsCount(member.id);
+            const canShowChildren = relLevel < uiState.treeMaxDepth && !isCollapsed;
+
+            const emptySlotsCount = (uiState.treeShowEmpty && member.status === 'ACTIVE') ? Math.max(0, 5 - children.length) : 0;
+            const hasAnyChildToRender = children.length > 0 || emptySlotsCount > 0;
+
+            let toggleBtn = '';
+            if (hasAnyChildToRender && relLevel < uiState.treeMaxDepth) {
+                toggleBtn = `
+                    <button onclick="event.stopPropagation(); toggleNodeCollapse('${member.id}')" class="mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border shadow-xs transition z-10 ${isCollapsed ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                        ${isCollapsed ? `+ (${totalDesc})` : '−'}
+                    </button>
+                `;
+            }
+
+            let childrenHTML = '';
+            if (canShowChildren && hasAnyChildToRender) {
+                const realChildren = children.map(c => renderOrgNode(c, relLevel + 1, rootId, q, context)).join('');
+                let emptyHTML = '';
+                for (let i = 0; i < emptySlotsCount; i++) {
+                    const slotNum = children.length + i + 1;
+                    emptyHTML += `
+                        <li>
+                            <div onclick="openRegisterAtUpline('${member.id}', '${context}')" class="cursor-pointer w-[124px] rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/70 bg-slate-50/80 p-2.5 text-center transition">
+                                <div class="w-6 h-6 mx-auto rounded-full bg-slate-200 text-slate-500 flex items-center justify-center mb-1">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <div class="text-[10px] font-bold text-slate-500">Slot Kosong #${slotNum}</div>
+                                <div class="text-[9px] text-emerald-600 font-semibold mt-0.5">Daftar Disini</div>
+                            </div>
+                        </li>
+                    `;
+                }
+                childrenHTML = `<ul>${realChildren}${emptyHTML}</ul>`;
+            }
+
+            return `
+                <li>
+                    ${getNodeCardHTML(member, relLevel, isRoot, isMatch, context)}
+                    ${toggleBtn}
+                    ${childrenHTML}
+                </li>
+            `;
+        }
+
+        function renderDirNode(member, relLevel, rootId, q, context) {
+            const st = getMemberStats(member.id);
+            const children = getDirectDownlines(member.id);
+            const totalDesc = getAllDescendantsCount(member.id);
+            const absLevel = getMemberDepth(member.id);
+            const isCollapsed = !!uiState.treeCollapsed[member.id];
+            const isRoot = member.id === rootId;
+            const isMatch = q && (member.id.toLowerCase().includes(q) || member.name.toLowerCase().includes(q));
+            const emptySlotsCount = (uiState.treeShowEmpty && member.status === 'ACTIVE') ? Math.max(0, 5 - children.length) : 0;
+            const hasChildren = (children.length > 0 || emptySlotsCount > 0) && relLevel < uiState.treeMaxDepth;
+
+            let badge = member.status === 'PENDING'
+                ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Pending</span>`
+                : st.isStokis
+                    ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">★ Stokis</span>`
+                    : `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Aktif</span>`;
+
+            let childrenHTML = '';
+            if (hasChildren && !isCollapsed) {
+                const real = children.map(c => renderDirNode(c, relLevel + 1, rootId, q, context)).join('');
+                let empty = '';
+                for (let i = 0; i < emptySlotsCount; i++) {
+                    empty += `
+                        <div class="dir-tree-item py-1">
+                            <button onclick="openRegisterAtUpline('${member.id}', '${context}')" class="w-full sm:w-auto text-left px-3 py-1.5 rounded-xl border border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 text-[11px] font-semibold text-slate-500 hover:text-emerald-700 transition flex items-center gap-1.5">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Slot Kosong #${children.length + i + 1} — Daftarkan Member Baru
+                            </button>
+                        </div>
+                    `;
+                }
+                childrenHTML = `<div class="dir-tree-children mt-1">${real}${empty}</div>`;
+            }
+
+            return `
+                <div class="${isRoot ? '' : 'dir-tree-item'} py-1">
+                    <div id="tree-node-${member.id}" class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border transition ${isRoot ? 'bg-emerald-900 text-white border-emerald-700' : 'bg-white border-slate-200 hover:border-emerald-400'} ${isMatch ? 'node-highlight' : ''}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${hasChildren ? `<button onclick="toggleNodeCollapse('${member.id}')" class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold ${isRoot ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${isCollapsed ? '+' : '−'}</button>` : `<span class="w-6"></span>`}
+                            <div onclick="openNodeDrawer('${member.id}', '${context}')" class="cursor-pointer min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-extrabold ${isRoot ? 'text-emerald-300' : 'text-emerald-700'}">${member.id}</span>
+                                    <span class="text-xs font-bold truncate">${member.name}</span>
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${isRoot ? 'bg-white/15' : 'bg-slate-100 text-slate-600'}">L${absLevel}</span>
+                                </div>
+                                <div class="text-[11px] ${isRoot ? 'text-emerald-200' : 'text-slate-500'}">${member.city} • Beli: ${st.totalSlop} slop</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${badge}
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isRoot ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-700'}">${children.length}/5</span>
+                            <span class="text-[11px] font-semibold ${isRoot ? 'text-emerald-200' : 'text-slate-500'}">Tim: ${totalDesc}</span>
+                        </div>
+                    </div>
+                    ${childrenHTML}
+                </div>
+            `;
+        }
+
+        function setTreeMode(mode) { uiState.treeMode = mode; refreshActiveView(); }
+        function toggleNodeCollapse(id) { uiState.treeCollapsed[id] = !uiState.treeCollapsed[id]; refreshActiveView(); }
+        function expandAllTree() { uiState.treeCollapsed = {}; refreshActiveView(); }
+        function collapseAllTree(rootId) {
+            uiState.treeCollapsed = {};
+            state.members.forEach(m => { if (m.id !== rootId) uiState.treeCollapsed[m.id] = true; });
+            refreshActiveView();
+        }
+        function changeZoom(delta) {
+            uiState.treeZoom = Math.min(1.6, Math.max(0.45, +(uiState.treeZoom + delta).toFixed(2)));
+            const inner = document.getElementById('org-zoom-inner');
+            const label = document.getElementById('zoom-label');
+            if (inner) inner.style.transform = `scale(${uiState.treeZoom})`;
+            if (label) label.textContent = `${Math.round(uiState.treeZoom * 100)}%`;
+        }
+        function resetZoom() {
+            uiState.treeZoom = 1;
+            const inner = document.getElementById('org-zoom-inner');
+            const label = document.getElementById('zoom-label');
+            if (inner) inner.style.transform = `scale(1)`;
+            if (label) label.textContent = '100%';
+        }
+        function runTreeSearch(defaultRootId) {
+            const inp = document.getElementById('tree-search-input');
+            uiState.treeSearch = inp ? inp.value.trim() : '';
+            const q = uiState.treeSearch.toLowerCase();
+            if (q) {
+                const target = state.members.find(m => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q));
+                if (target) {
+                    // Expand all ancestors
+                    let cur = target;
+                    while (cur && cur.uplineId) {
+                        delete uiState.treeCollapsed[cur.uplineId];
+                        cur = getMember(cur.uplineId);
+                    }
+                    showToast(`Menemukan node: ${target.name} (${target.id})`, 'info');
+                    refreshActiveView();
+                    setTimeout(() => {
+                        const el = document.getElementById(`tree-node-${target.id}`);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                    }, 100);
+                    return;
+                } else {
+                    showToast('Node tidak ditemukan dalam jaringan.', 'error');
+                }
+            }
+            refreshActiveView();
+        }
+
+        function attachOrgPanEvents() {
+            const el = document.getElementById('org-pan-container');
+            if (!el) return;
+            let isDown = false, startX, startY, scrollLeft, scrollTop;
+            el.addEventListener('mousedown', e => {
+                if (e.target.closest('button') || e.target.closest('[onclick]')) return;
+                isDown = true;
+                startX = e.pageX - el.offsetLeft;
+                startY = e.pageY - el.offsetTop;
+                scrollLeft = el.scrollLeft;
+                scrollTop = el.scrollTop;
+            });
+            window.addEventListener('mouseup', () => isDown = false);
+            el.addEventListener('mousemove', e => {
+                if (!isDown) return;
+                e.preventDefault();
+                el.scrollLeft = scrollLeft - (e.pageX - el.offsetLeft - startX);
+                el.scrollTop = scrollTop - (e.pageY - el.offsetTop - startY);
+            });
+        }
+
+        function openNodeDrawer(memberId, context) {
+            const m = getMember(memberId);
+            if (!m) return;
+            const st = getMemberStats(memberId);
+            const upline = m.uplineId ? getMember(m.uplineId) : null;
+            const direct = getDirectDownlines(memberId).length;
+            const totalDesc = getAllDescendantsCount(memberId);
+
+            const overlay = document.getElementById('node-drawer-overlay');
+            const drawer = document.getElementById('node-drawer');
+            drawer.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">${m.id} • Level ${getMemberDepth(m.id)}</span>
+                            <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">${m.name}</h3>
+                            <p class="text-xs text-slate-500">${m.city} • Bergabung ${m.joinedAt}</p>
+                        </div>
+                        <button onclick="closeNodeDrawer()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-500">No. WhatsApp</span>
+                            <div class="font-bold text-slate-800 mt-0.5">${m.phone}</div>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-slate-500">Upline / Sponsor</span>
+                            <div class="font-bold text-slate-800 mt-0.5">${upline ? `${upline.id}` : 'Puncak'}</div>
+                        </div>
+                        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+                            <span class="text-emerald-700">Slot Langsung</span>
+                            <div class="text-base font-extrabold text-emerald-900 mt-0.5">${direct} / 5</div>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                            <span class="text-blue-700">Total Tim</span>
+                            <div class="text-base font-extrabold text-blue-900 mt-0.5">${totalDesc} ID</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 text-sm border-t border-slate-100 pt-4">
+                        <div class="flex justify-between"><span class="text-slate-500">Status Akun</span><span class="font-bold ${m.status === 'ACTIVE' ? 'text-emerald-700' : 'text-amber-600'}">${m.status}${st.isStokis ? ' • ★ Stokis' : ''}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Total Beli Pribadi</span><span class="font-bold">${st.totalSlop} Slop</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Total Cashback</span><span class="font-bold text-emerald-700">${formatRp(st.totalCashback)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Total Fee Stokis</span><span class="font-bold text-amber-700">${formatRp(st.totalStokis)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Total Bonus Titik</span><span class="font-bold text-blue-700">${formatRp(st.totalBonus)}</span></div>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-6 border-t border-slate-100">
+                    ${direct < 5 && m.status === 'ACTIVE' ? `
+                        <button onclick="closeNodeDrawer(); openRegisterAtUpline('${m.id}', '${context}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> + Daftarkan Member di Bawah Node Ini
+                        </button>
+                    ` : ''}
+                    <button onclick="closeNodeDrawer(); uiState.treeCustomRoot='${m.id}'; refreshActiveView();" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="focus" class="w-4 h-4"></i> Fokus Sebagai Root Tree
+                    </button>
+                </div>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons({ nodes: [drawer] });
+        }
+        function closeNodeDrawer() {
+            const o = document.getElementById('node-drawer-overlay');
+            o.classList.add('hidden');
+            o.classList.remove('flex');
+        }
+        function openRegisterAtUpline(uplineId, context) {
+            uiState.regPrefillUpline = uplineId;
+            if (context === 'reseller') {
+                uiState.resTab = 'register';
+                renderResTabContent();
+            } else {
+                openDistRegister(uplineId);
+            }
+        }
+        function refreshActiveView() {
+            const hash = window.location.hash || '#/';
+            if (hash === '#/distributor') renderDistTabContent();
+            else if (hash === '#/reseller') renderResTabContent();
+        }
+
+        // =========================================================
+        // 10. DASHBOARD DISTRIBUTOR (#/distributor)
+        // =========================================================
+        function renderDistributorLayout() {
+            const pendingCount = state.transactions.filter(t => t.status === 'PENDING').length;
+            const navItems = [
+                { id: 'overview', label: 'Ringkasan & KPI', icon: 'layout-dashboard' },
+                { id: 'verify', label: `Verifikasi (${pendingCount})`, icon: 'clipboard-check', badge: pendingCount },
+                { id: 'shipping', label: toShip() ? `Status Pengiriman (${toShip()})` : 'Status Pengiriman', icon: 'truck' },
+                { id: 'claims', label: `Pencairan (${claims().filter(c => c.status === 'PENDING').length})`, icon: 'banknote' },
+                { id: 'tree', label: 'Pohon Jaringan Master', icon: 'git-fork' },
+                { id: 'members', label: 'Direktori Reseller', icon: 'users' },
+                { id: 'finance', label: 'Struktur Biaya & Matrix', icon: 'calculator' },
+            ];
+            return `
+            <div class="min-h-screen flex flex-col bg-slate-50">
+                <header class="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-md">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold">
+                                <i data-lucide="shield-check" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-sm sm:text-base leading-tight">Distributor — Kantor Pusat Pajada</div>
+                                <div class="text-[10px] text-amber-300 font-semibold uppercase tracking-wider">Panel Admin Eksekutif</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Reset Demo</span>
+                            </button>
+                            <button onclick="logoutDistributor()" class="px-3 py-1.5 rounded-lg bg-red-600/90 hover:bg-red-600 text-xs font-bold text-white transition flex items-center gap-1.5">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800/70 border-t border-slate-700/60 overflow-x-auto">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 py-1.5">
+                            ${navItems.map(n => `
+                                <button onclick="uiState.distTab='${n.id}'; renderDistTabContent();" class="dtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${uiState.distTab === n.id ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'}">
+                                    <i data-lucide="${n.icon}" class="w-3.5 h-3.5"></i> ${n.label}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </header>
+                <main id="dist-main" class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 fade-in"></main>
+            </div>`;
+        }
+
+        function renderDistTabContent() {
+            const container = document.getElementById('dist-main');
+            if (!container) return;
+
+            // Update active nav style
+            document.querySelectorAll('.dtab-btn').forEach(b => {
+                const isAct = b.getAttribute('onclick').includes(`'${uiState.distTab}'`);
+                b.className = `dtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isAct ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'}`;
+            });
+
+            if (uiState.distTab === 'overview') {
+                const tot = calcDistributorTotals();
+                const activeCount = state.members.filter(m => m.status === 'ACTIVE').length;
+                const pendingCount = state.transactions.filter(t => t.status === 'PENDING').length;
+                const ecerPct = tot.totalSlop ? Math.round((tot.slopEcer / tot.totalSlop) * 100) : 0;
+                const grosirPct = 100 - ecerPct;
+
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-slate-500 uppercase">Reseller Aktif</p>
+                            <p class="text-2xl font-extrabold text-slate-900 mt-1">${activeCount} <span class="text-xs font-medium text-slate-400">/ ${state.members.length} ID</span></p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-slate-500 uppercase">Pending Approval</p>
+                            <p class="text-2xl font-extrabold text-amber-600 mt-1">${pendingCount} <span class="text-xs font-medium text-slate-400">transaksi</span></p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-slate-500 uppercase">Total Slop Terjual</p>
+                            <p class="text-2xl font-extrabold text-emerald-700 mt-1">${tot.totalSlop}</p>
+                            <p class="text-[10px] text-slate-500 mt-0.5">Ecer: ${tot.slopEcer} | Grosir (≥1 Ball): ${tot.slopGrosir}</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-slate-500 uppercase">Total Omzet (HET)</p>
+                            <p class="text-xl font-extrabold text-slate-900 mt-1">${formatRp(tot.omzet)}</p>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm">
+                            <p class="text-xs font-bold text-emerald-700 uppercase">Laba Kotor Produk</p>
+                            <p class="text-2xl font-extrabold text-emerald-900 mt-1">${formatRp(tot.labaKotor)}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Sesuai struktur biaya tiap produk</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-blue-200 p-5 shadow-sm">
+                            <p class="text-xs font-bold text-blue-700 uppercase">Surplus Leveling</p>
+                            <p class="text-2xl font-extrabold text-blue-900 mt-1">${formatRp(tot.surplusLeveling)}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Surplus dasar Rp 2.000/slop + level tanpa upline</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-emerald-800 to-slate-900 text-white rounded-2xl p-5 shadow-lg">
+                            <p class="text-xs font-bold text-amber-300 uppercase">Total Keuntungan Kantor Pusat</p>
+                            <p class="text-2xl font-extrabold mt-1">${formatRp(tot.totalProfit)}</p>
+                            <p class="text-[11px] text-emerald-200 mt-1">Laba Kotor + Surplus Leveling</p>
+                        </div>
+                    </div>
+
+                    <!-- Bar Proporsi Penjualan -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <h3 class="font-bold text-slate-900 mb-3">Proporsi Penjualan: Eceran (&lt; 1 Ball) vs Grosir (≥ 1 Ball)</h3>
+                        <div class="w-full h-5 rounded-full overflow-hidden flex bg-slate-100">
+                            <div class="bg-emerald-500 h-full transition-all" style="width:${ecerPct}%"></div>
+                            <div class="bg-amber-400 h-full transition-all" style="width:${grosirPct}%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs font-semibold mt-2 text-slate-600">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Eceran: ${tot.slopEcer} slop (${ecerPct}%)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Grosir ≥ 1 Ball: ${tot.slopGrosir} slop (${grosirPct}%)</span>
+                        </div>
+                    </div>
+                `;
+            } else if (uiState.distTab === 'verify') {
+                const list = state.transactions.slice().reverse();
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-900">Verifikasi Transaksi (Pending & Riwayat)</h3>
+                            <p class="text-xs text-slate-500">Menyetujui transaksi otomatis mengaktifkan member & mendistribusikan bonus titik ke upline hingga 10 level.</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">ID / Tgl</th>
+                                        <th class="px-4 py-3">Member & Jenis</th>
+                                        <th class="px-4 py-3 text-center">Qty</th>
+                                        <th class="px-4 py-3 text-right">Omzet HET</th>
+                                        <th class="px-4 py-3 text-right">Fee Stokis</th>
+                                        <th class="px-4 py-3 text-center">Status</th>
+                                        <th class="px-4 py-3 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${list.map(tx => {
+                                        const m = getMember(tx.memberId);
+                                        const c = calcOrder(tx.qty, tx.product);
+                                        const badge = tx.status === 'APPROVED'
+                                            ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">Disetujui</span>`
+                                            : tx.status === 'REJECTED'
+                                                ? `<span class="text-[11px] font-bold bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full">Ditolak</span>`
+                                                : `<span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">Pending</span>`;
+                                        return `
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="px-4 py-3"><div class="font-bold text-xs">${tx.id}</div><div class="text-[11px] text-slate-400">${tx.date}</div></td>
+                                                <td class="px-4 py-3"><div class="font-semibold">${m ? m.name : tx.memberId}</div><div class="text-[11px] text-slate-500">${tx.type === 'REGISTER' ? '🆕 Daftar Baru' : '🔄 Repeat Order'} • ${tx.memberId}</div></td>
+                                                <td class="px-4 py-3 text-center font-bold">${c.qty}</td>
+                                                <td class="px-4 py-3 text-right font-medium">${formatRp(c.het)}</td>
+                                                <td class="px-4 py-3 text-right text-xs ${c.isGrosir ? 'text-amber-700 font-bold' : 'text-slate-400'}">${formatRp(c.feeStokis)}</td>
+                                                <td class="px-4 py-3 text-center">${badge}${proofBtn(tx)}</td>
+                                                <td class="px-4 py-3 text-center">
+                                                    ${tx.status === 'PENDING' ? `
+                                                        <div class="inline-flex gap-1.5">
+                                                            <button onclick="approveTx('${tx.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg">Setujui</button>
+                                                            <button onclick="rejectTx('${tx.id}')" class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold rounded-lg">Tolak</button>
+                                                        </div>
+                                                    ` : '—'}
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else if (uiState.distTab === 'tree') {
+                container.innerHTML = buildTreeViewHTML('PAJ-001', 'distributor');
+                attachOrgPanEvents();
+            } else if (uiState.distTab === 'members') {
+                const q = uiState.dirSearch.toLowerCase();
+                const filtered = state.members.filter(m => {
+                    const matchQ = !q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.city.toLowerCase().includes(q);
+                    const st = getMemberStats(m.id);
+                    const matchStokis = uiState.dirFilterStokis === 'ALL' || (uiState.dirFilterStokis === 'STOKIS' && st.isStokis) || (uiState.dirFilterStokis === 'REGULAR' && !st.isStokis);
+                    return matchQ && matchStokis;
+                });
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex flex-wrap gap-2 items-center justify-between">
+                            <h3 class="font-bold text-slate-900">Direktori Reseller (${filtered.length} ID)</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="openDistRegister()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">+ Daftarkan Member</button>
+                                <input type="text" value="${uiState.dirSearch}" oninput="uiState.dirSearch=this.value; renderDistTabContent();" placeholder="Cari ID, Nama, Kota..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl">
+                                <select onchange="uiState.dirFilterStokis=this.value; renderDistTabContent();" class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white">
+                                    <option value="ALL" ${uiState.dirFilterStokis === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                                    <option value="STOKIS" ${uiState.dirFilterStokis === 'STOKIS' ? 'selected' : ''}>Stokis Aktif (≥1 Ball)</option>
+                                    <option value="REGULAR" ${uiState.dirFilterStokis === 'REGULAR' ? 'selected' : ''}>Reseller Biasa</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">ID / Level</th>
+                                        <th class="px-4 py-3">Nama & Kota</th>
+                                        <th class="px-4 py-3 text-center">Slot</th>
+                                        <th class="px-4 py-3 text-center">Slop</th>
+                                        <th class="px-4 py-3 text-right">Bonus Titik</th><th class="px-4 py-3 text-right">Total Cashback</th><th class="px-4 py-3 text-right">Total Fee Stokis</th>
+                                        <th class="px-4 py-3 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${filtered.map(m => {
+                                        const st = getMemberStats(m.id);
+                                        const d = getDirectDownlines(m.id).length;
+                                        return `
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="px-4 py-3 font-bold text-xs text-emerald-800"><button onclick="viewProfile('${m.id}')" title="Lihat profil" class="font-bold text-blue-700 underline">${m.id}</button> <span class="text-slate-400">L${getMemberDepth(m.id)}</span></td>
+                                                <td class="px-4 py-3"><div class="font-semibold">${m.name} ${st.isStokis ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">★ Stokis</span>' : ''}</div><div class="text-[11px] text-slate-500">${m.city}</div></td>
+                                                <td class="px-4 py-3 text-center font-bold text-xs">${d}/5</td>
+                                                <td class="px-4 py-3 text-center font-bold text-xs">${st.totalSlop}</td>
+                                                <td class="px-4 py-3 text-right font-bold text-blue-700 text-xs">${formatRp(st.totalBonus)}</td><td class="px-4 py-3 text-right">${formatRp(st.totalCashback)}</td><td class="px-4 py-3 text-right">${formatRp(st.totalStokis)}</td>
+                                                <td class="px-4 py-3 text-center">
+                                                    <button onclick="uiState.distTab='tree'; uiState.treeCustomRoot='${m.id}'; uiState.treeCollapsed={}; renderDistTabContent();" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-lg">Lihat di Tree</button>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else if (uiState.distTab === 'shipping') {
+                container.innerHTML = shippingHTML();
+            } else if (uiState.distTab === 'claims') {
+                container.innerHTML = distClaimsHTML();
+            } else if (uiState.distTab === 'finance') {
+                container.innerHTML = financeHTML();
+            }
+
+            lucide.createIcons();
+        }
+
+        function approveTx(txId) {
+            const tx = state.transactions.find(t => t.id === txId);
+            if (!tx || tx.status !== 'PENDING') return;
+            tx.status = 'APPROVED';
+            const m = getMember(tx.memberId);
+            if (m && m.status === 'PENDING') m.status = 'ACTIVE';
+            saveState();
+            renderRoute();
+            showToast(`Transaksi ${txId} disetujui! Bonus titik masuk ke saldo upline.`, 'success');
+        }
+        function rejectTx(txId) {
+            showModal('Tolak Transaksi?', `Yakin ingin menolak transaksi <strong>${txId}</strong>?`, () => {
+                const tx = state.transactions.find(t => t.id === txId);
+                if (tx) tx.status = 'REJECTED';
+                saveState();
+                renderRoute();
+                showToast(`Transaksi ${txId} ditolak.`, 'info');
+            }, 'Ya, Tolak', 'bg-red-600 hover:bg-red-700');
+        }
+
+        // =========================================================
+        // 11. DASHBOARD RESELLER (#/reseller)
+        // =========================================================
+        function renderResellerLayout() {
+            const session = getResSession();
+            const me = getMember(session?.memberId);
+            const navItems = [
+                { id: 'overview', label: 'Ringkasan Saya', icon: 'home' },
+                { id: 'tree', label: 'Pohon Jaringan Saya', icon: 'git-fork' },
+                { id: 'register', label: 'Daftarkan Member', icon: 'user-plus' },
+                { id: 'order', label: 'Repeat Order', icon: 'shopping-cart' },
+                { id: 'profile', label: 'Profil Saya', icon: 'user' },
+                { id: 'pin', label: 'Ganti PIN', icon: 'key-round' },
+                { id: 'claim', label: 'Pencairan Bonus', icon: 'banknote' },
+                { id: 'history', label: 'Bonus & Riwayat', icon: 'history' },
+            ];
+            return `
+            <div class="min-h-screen flex flex-col bg-slate-50">
+                <header class="bg-white border-b border-emerald-100 sticky top-0 z-40 shadow-sm">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold">
+                                ${me?.photo ? `<img src="${me.photo}" alt="Foto profil" class="w-full h-full object-cover rounded-xl">` : '<i data-lucide="leaf" class="w-5 h-5"></i>'}
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight">${me ? me.name : 'Reseller'}</div>
+                                <div class="text-[11px] font-bold text-emerald-700">${me ? me.id : ''} • Portal Reseller</div>
+                            </div>
+                        </div>
+                        <button onclick="logoutReseller()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-700 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+                        </button>
+                    </div>
+                    <div class="bg-emerald-50/70 border-t border-emerald-100 overflow-x-auto">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 py-1.5">
+                            ${navItems.map(n => `
+                                <button onclick="uiState.resTab='${n.id}'; renderResTabContent();" class="rtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${uiState.resTab === n.id ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-900 hover:bg-emerald-100'}">
+                                    <i data-lucide="${n.icon}" class="w-3.5 h-3.5"></i> ${n.label}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </header>
+                <main id="res-main" class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 fade-in"></main>
+            </div>`;
+        }
+
+        function renderResTabContent() {
+            const container = document.getElementById('res-main');
+            const session = getResSession();
+            if (!container || !session) return;
+            const me = getMember(session.memberId);
+            if (!me) return;
+
+            document.querySelectorAll('.rtab-btn').forEach(b => {
+                const isAct = b.getAttribute('onclick').includes(`'${uiState.resTab}'`);
+                b.className = `rtab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isAct ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-900 hover:bg-emerald-100'}`;
+            });
+
+            const st = getMemberStats(me.id);
+            const direct = getDirectDownlines(me.id).length;
+            const totalDesc = getAllDescendantsCount(me.id);
+
+            if (uiState.resTab === 'overview') {
+                container.innerHTML = `
+                    <div class="bg-gradient-to-r from-emerald-800 to-emerald-600 rounded-2xl p-6 text-white shadow-md mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">${st.isStokis ? '★ Reseller + Status Stokis Aktif' : 'Reseller Aktif'}</span>
+                            <h2 class="text-2xl font-extrabold mt-2">${me.name} (${me.id})</h2>
+                            <p class="text-emerald-100 text-xs mt-1">${me.city} • Level ${getMemberDepth(me.id)} • Slot Langsung: ${direct}/5</p>
+                        </div>
+                        <button onclick="uiState.resTab='tree'; renderResTabContent();" class="bg-white text-emerald-900 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-emerald-50 transition">Lihat Pohon Jaringan</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-2xl border border-blue-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-blue-700 uppercase">Bonus Titik (L1-L10)</p>
+                            <p class="text-xl font-extrabold text-blue-900 mt-1">${formatRp(st.totalBonus)}</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-emerald-700 uppercase">Total Cashback</p>
+                            <p class="text-xl font-extrabold text-emerald-900 mt-1">${formatRp(st.totalCashback)}</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+                            <p class="text-[11px] font-bold text-amber-700 uppercase">Total Fee Stokis</p>
+                            <p class="text-xl font-extrabold text-amber-900 mt-1">${formatRp(st.totalStokis)}</p>
+                        </div>
+                        <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md">
+                            <p class="text-[11px] font-bold text-emerald-300 uppercase">Total Jaringan</p>
+                            <p class="text-xl font-extrabold mt-1">${totalDesc} ID</p>
+                            <p class="text-[10px] text-slate-300">Pembelian pribadi: ${st.totalSlop} slop</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-amber-900 text-sm">💡 Insentif Fee Stokis (Pembelian ≥ 1 Ball / 20 Slop)</h3>
+                            <p class="text-xs text-amber-800 mt-1">Setiap transaksi pembelian minimal <strong>1 ball (20 slop)</strong> otomatis mendapatkan tambahan <strong>Fee Stokis Rp 5.000/slop</strong> (modal efektif turun menjadi Rp 155.000/slop).</p>
+                        </div>
+                        <button onclick="uiState.resTab='order'; renderResTabContent();" class="whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition">Repeat Order 1 Ball</button>
+                    </div>
+                `;
+            } else if (uiState.resTab === 'tree') {
+                container.innerHTML = buildTreeViewHTML(me.id, 'reseller');
+                attachOrgPanEvents();
+            } else if (uiState.resTab === 'register') {
+                // Collect available uplines in subtree
+                const candidates = [];
+                function walk(id, depth) {
+                    const m = getMember(id);
+                    if (!m) return;
+                    const d = getDirectDownlines(id).length;
+                    if (d < 5 && m.status === 'ACTIVE') candidates.push({ id: m.id, name: m.name, d, depth });
+                    if (depth < 6) getDirectDownlines(id).forEach(c => walk(c.id, depth + 1));
+                }
+                walk(me.id, 0);
+                const defaultUp = uiState.regPrefillUpline || (candidates[0]?.id || me.id);
+                uiState.regPrefillUpline = null;
+
+                container.innerHTML = `
+                    <div class="grid lg:grid-cols-12 gap-6">
+                        <form onsubmit="handleResRegister(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                            <h3 class="text-lg font-bold text-slate-900">Pendaftaran Online Member Reseller Baru</h3>
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                <div><label class="block text-xs font-semibold mb-1">Nama Lengkap *</label><input id="reg-name" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></div>
+                                <div><label class="block text-xs font-semibold mb-1">No. WhatsApp *</label><input id="reg-phone" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></div>
+                            </div>
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                <div><label class="block text-xs font-semibold mb-1">Kota / Pesantren *</label><input id="reg-city" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></div>
+                                <div><label class="block text-xs font-semibold mb-1">Password Akun Baru *</label><input id="reg-pin" type="password" value="santri123" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></div>
+                            </div>
+                            ${bankFields()}
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Penempatan Upline / Slot Matrix 5 *</label>
+                                <select id="reg-upline" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white">
+                                    ${candidates.map(c => `<option value="${c.id}" ${c.id === defaultUp ? 'selected' : ''}>${c.depth === 0 ? '★ Langsung di bawah saya: ' : `L+${c.depth}: `}${c.name} (${c.id}) — Terisi ${c.d}/5</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1.5">Pembelian Awal (Slop)</label>
+                                <div class="grid grid-cols-4 gap-2 mb-2">
+                                    <button type="button" onclick="setCalcQty('reg', 1)" class="py-2 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl">1 Slop</button>
+                                    <button type="button" onclick="setCalcQty('reg', 5)" class="py-2 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl">5 Slop</button>
+                                    <button type="button" onclick="setCalcQty('reg', 20)" class="py-2 text-xs font-bold bg-amber-50 border border-amber-300 text-amber-900 rounded-xl">1 Ball (20)</button>
+                                    <button type="button" onclick="setCalcQty('reg', 40)" class="py-2 text-xs font-bold bg-amber-50 border border-amber-300 text-amber-900 rounded-xl">2 Ball (40)</button>
+                                </div>
+                                <input id="reg-qty" type="number" min="1" value="1" oninput="updateLiveCalc('reg')" class="w-28 px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl">
+                            </div>
+                            ${proofField()}
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition">Daftar & Buat Pesanan</button>
+                        </form>
+                        <div class="lg:col-span-5">${renderCalcCard('reg')}</div>
+                    </div>
+                `;
+                updateLiveCalc('reg');
+            } else if (uiState.resTab === 'order') {
+                container.innerHTML = `
+                    <div class="grid lg:grid-cols-12 gap-6">
+                        <form onsubmit="handleResOrder(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                            <h3 class="text-lg font-bold text-slate-900">Repeat Order / Pembelian Stok Pribadi</h3>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button type="button" onclick="setCalcQty('ord', 1)" class="py-2 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl">1 Slop</button>
+                                <button type="button" onclick="setCalcQty('ord', 5)" class="py-2 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl">5 Slop</button>
+                                <button type="button" onclick="setCalcQty('ord', 20)" class="py-2 text-xs font-bold bg-amber-50 border border-amber-300 text-amber-900 rounded-xl">1 Ball (20)</button>
+                                <button type="button" onclick="setCalcQty('ord', 40)" class="py-2 text-xs font-bold bg-amber-50 border border-amber-300 text-amber-900 rounded-xl">2 Ball (40)</button>
+                            </div>
+                            <input id="ord-qty" type="number" min="1" value="20" oninput="updateLiveCalc('ord')" class="w-28 px-3 py-2 text-sm font-bold border border-slate-300 rounded-xl">
+                            <textarea id="ord-note" rows="2" placeholder="Catatan pengiriman (opsional)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></textarea>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition">Buat Pesanan Repeat Order</button>
+                        </form>
+                        <div class="lg:col-span-5">${renderCalcCard('ord')}</div>
+                    </div>
+                `;
+                updateLiveCalc('ord');
+            } else if (uiState.resTab === 'profile') {
+                container.innerHTML = profileHTML(me);
+            } else if (uiState.resTab === 'pin') {
+                container.innerHTML = pinHTML();
+            } else if (uiState.resTab === 'claim') {
+                container.innerHTML = resClaimHTML(me);
+            } else if (uiState.resTab === 'history') {
+                const myTxs = state.transactions.filter(t => t.memberId === me.id).slice().reverse();
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="p-4 border-b border-slate-100 font-bold">Riwayat Transaksi Pribadi</div>
+                            <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Jenis</th><th class="px-4 py-2.5 text-center">Qty</th><th class="px-4 py-2.5 text-right">Cashback</th><th class="px-4 py-2.5 text-right">Fee Stokis</th><th class="px-4 py-2.5 text-right">Bayar</th><th class="px-4 py-2.5 text-center">Status</th></tr></thead>
+                                <tbody class="divide-y divide-slate-100">${myTxs.map(t => `<tr><td class="px-4 py-2.5">${t.date}</td><td class="px-4 py-2.5">${t.type}<br>${productName(t)}</td><td class="px-4 py-2.5 text-center font-bold">${t.qty}</td><td class="px-4 py-2.5 text-right">${t.status === 'APPROVED' ? formatRp(calcOrder(t.qty, t.product).cashback) : '—'}</td><td class="px-4 py-2.5 text-right">${t.status === 'APPROVED' ? formatRp(calcOrder(t.qty, t.product).feeStokis) : '—'}</td><td class="px-4 py-2.5 text-right font-bold text-emerald-700">${formatRp(calcOrder(t.qty, t.product).netPay)}</td><td class="px-4 py-2.5 text-center">${t.status}${shipInfo(t)}</td></tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada transaksi.</td></tr>'}</tbody>
+                            </table></div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="p-4 border-b border-slate-100 font-bold">Riwayat Bonus Titik (L1-L10)</div>
+                            <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="px-4 py-2.5">Level</th><th class="px-4 py-2.5">Dari</th><th class="px-4 py-2.5 text-center">Qty</th><th class="px-4 py-2.5 text-right">Bonus</th></tr></thead>
+                                <tbody class="divide-y divide-slate-100">${st.bonusLogs.map(b => `<tr><td class="px-4 py-2.5 font-bold text-blue-700">L${b.level}</td><td class="px-4 py-2.5">${b.fromName}</td><td class="px-4 py-2.5 text-center font-bold">${b.qty}</td><td class="px-4 py-2.5 text-right font-bold text-emerald-700">${formatRp(b.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada bonus masuk.</td></tr>'}</tbody>
+                            </table></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        function renderCalcCard(p) {
+            return `
+                <div class="bg-gradient-to-br from-emerald-900 to-slate-900 text-white rounded-2xl p-6 shadow-lg space-y-3 text-sm">
+                    <label class="block text-xs font-bold mb-2">Produk<select id="${p}-prod" onchange="updateLiveCalc('${p}')" class="${INPUT} mt-1 text-slate-900 bg-white">${productOptions()}</select></label>
+                    <div class="flex justify-between items-center"><span class="font-bold text-base">Ringkasan Biaya</span><span id="${p}-badge" class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">Eceran</span></div>
+                    <div class="flex justify-between"><span class="text-emerald-200">Subtotal HET</span><span id="${p}-het" class="font-bold">Rp 0</span></div>
+                    <div class="flex justify-between text-emerald-300"><span>Cashback</span><span id="${p}-cb" class="font-bold">- Rp 0</span></div>
+                    <div class="flex justify-between text-amber-300"><span>Fee Stokis (≥ 20 slop)</span><span id="${p}-fs" class="font-bold">Rp 0</span></div>
+                    <div class="border-t border-white/15 pt-3">
+                        <div class="text-xs text-emerald-200">Total Bayar Bersih</div>
+                        <div id="${p}-net" class="text-3xl font-extrabold mt-0.5">Rp 0</div>
+                        <div id="${p}-unit" class="text-[11px] text-emerald-300 mt-1">Modal efektif: -</div>
+                    </div>
+                </div>
+            `;
+        }
+        function setCalcQty(p, q) {
+            const el = document.getElementById(`${p}-qty`);
+            if (el) { el.value = q; updateLiveCalc(p); }
+        }
+        function updateLiveCalc(p) {
+            const el = document.getElementById(`${p}-qty`);
+            if (!el) return;
+            const c = calcOrder(el.value, getProduct(document.getElementById(`${p}-prod`).value));
+            document.getElementById(`${p}-het`).textContent = formatRp(c.het);
+            document.getElementById(`${p}-cb`).textContent = `- ${formatRp(c.cashback)}`;
+            document.getElementById(`${p}-fs`).textContent = c.isGrosir ? `- ${formatRp(c.feeStokis)}` : 'Rp 0';
+            document.getElementById(`${p}-net`).textContent = formatRp(c.netPay);
+            document.getElementById(`${p}-unit`).textContent = `Modal efektif: ${formatRp(c.netPay / c.qty)} / slop`;
+            const badge = document.getElementById(`${p}-badge`);
+            badge.textContent = c.isGrosir ? 'Grosir ≥ 1 Ball' : 'Eceran (< 1 Ball)';
+            badge.className = c.isGrosir ? 'text-[11px] font-bold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full' : 'text-[11px] font-bold bg-white/20 text-white px-2.5 py-0.5 rounded-full';
+        }
+
+        async function handleResRegister(e) {
+            e.preventDefault();
+            const proof = await readProof(e.target);
+            if (!proof) return;
+            const newId = `PAJ-${String(state.members.length + 1).padStart(3, '0')}`;
+            const txId = `TRX-${2001 + state.transactions.length}`;
+            const today = new Date().toISOString().slice(0, 10);
+            const name = document.getElementById('reg-name').value.trim();
+            const qty = Math.max(1, parseInt(document.getElementById('reg-qty').value) || 1);
+
+            state.members.push({
+                id: newId, name,
+                phone: document.getElementById('reg-phone').value.trim(),
+                city: document.getElementById('reg-city').value.trim(),
+                uplineId: document.getElementById('reg-upline').value,
+                pin: document.getElementById('reg-pin').value,
+                bank: e.target.elements.bank.value, rek: e.target.elements.rek.value,
+                status: 'PENDING', joinedAt: today, photo: defaultAvatar()
+            });
+            state.transactions.push({
+                id: txId, date: today, type: 'REGISTER', memberId: newId, qty,
+                method: 'Transfer BSI', note: 'Pendaftaran member baru', status: 'PENDING', proof, product: { ...getProduct(document.getElementById('reg-prod').value) }
+            });
+            saveState();
+            showToast(`Member ${name} (${newId}) terdaftar! Menunggu verifikasi Distributor.`, 'success');
+            uiState.resTab = 'tree';
+            renderResTabContent();
+        }
+        function handleResOrder(e) {
+            e.preventDefault();
+            const session = getResSession();
+            const txId = `TRX-${2001 + state.transactions.length}`;
+            const qty = Math.max(1, parseInt(document.getElementById('ord-qty').value) || 1);
+            state.transactions.push({
+                id: txId, date: new Date().toISOString().slice(0, 10), type: 'REPEAT',
+                memberId: session.memberId, qty, method: 'Transfer BSI',
+                note: document.getElementById('ord-note').value.trim(), status: 'PENDING', product: { ...getProduct(document.getElementById('ord-prod').value) }
+            });
+            saveState();
+            showToast(`Pesanan ${txId} (${qty} slop) berhasil dibuat!`, 'success');
+            uiState.resTab = 'history';
+            renderResTabContent();
+        }
+
+
+        // ===== BUKTI BAYAR, PENGIRIMAN, PENCAIRAN =====
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        const claims = () => state.claims || (state.claims = []);
+        const CLAIM_TYPES = { BONUS: ['Bonus Titik', 'totalBonus'], CASHBACK: ['Cashback', 'totalCashback'], STOKIS: ['Fee Stokis', 'totalStokis'] };
+        const SHIP = { DIPROSES: 'Diproses', DIKIRIM: 'Dikirim', DITERIMA: 'Diterima' };
+        const LABEL = { PENDING: 'Menunggu', APPROVED: 'Disetujui', REJECTED: 'Ditolak' };
+        const INPUT = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm';
+        const BTN = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg';
+        const BTN_NO = 'bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-2 rounded-lg';
+
+        const proofField = () => `<label class="block text-xs font-bold text-slate-700">Upload Bukti Pembayaran (foto/screenshot) *
+            <input type="file" name="proof" accept="image/*" required class="${INPUT} mt-1"></label>`;
+
+        // Gambar dikecilkan agar muat di penyimpanan browser
+        async function readProof(form, field = 'proof', max = 900) {
+            const file = form.querySelector(`input[name=${field}]`).files[0];
+            try {
+                const img = await createImageBitmap(file);
+                const k = Math.min(1, max / Math.max(img.width, img.height));
+                const cv = document.createElement('canvas');
+                cv.width = img.width * k; cv.height = img.height * k;
+                const g = cv.getContext('2d');
+                g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+                g.drawImage(img, 0, 0, cv.width, cv.height);
+                return cv.toDataURL('image/jpeg', 0.7);
+            } catch (e) { showToast('File harus berupa gambar (JPG/PNG).', 'error'); return null; }
+        }
+        const proofBtn = tx => tx.proof ? `<button onclick="viewProof('${tx.id}')" class="block mx-auto mt-1 text-xs font-bold text-blue-700 underline">Lihat bukti</button>` : '<div class="text-[10px] text-slate-400 mt-1">Tanpa bukti</div>';
+        function viewProof(id) {
+            const tx = state.transactions.find(t => t.id === id);
+            const body = `<p class="mb-2">Total transfer: <b>${formatRp(calcOrder(tx.qty, tx.product).netPay)}</b></p><img src="${tx.proof}" alt="Bukti pembayaran ${tx.id}" class="max-h-[55vh] mx-auto">`;
+            showModal(`Bukti Pembayaran ${tx.id}`, body, tx.status === 'PENDING' ? () => approveTx(id) : null, tx.status === 'PENDING' ? 'Verifikasi & Setujui' : 'Tutup');
+        }
+
+        function openDistRegister(uplineId) {
+            const ups = state.members.filter(m => m.status === 'ACTIVE' && getDirectDownlines(m.id).length < 5);
+            document.getElementById('modal-content').innerHTML = `
+                <form onsubmit="handleDistRegister(event)" class="p-6 space-y-3 max-h-[85vh] overflow-y-auto">
+                    <h3 class="text-lg font-bold">Daftarkan Member Baru</h3>
+                    <label class="block text-xs font-bold">Nama Lengkap *<input name="nm" required placeholder="Nama lengkap" class="${INPUT}"></label>
+                    <label class="block text-xs font-bold">Nomor HP *<input name="phone" required placeholder="No. HP" class="${INPUT}"></label>
+                    <label class="block text-xs font-bold">Kota / Pesantren *<input name="city" required placeholder="Kota / Pesantren" class="${INPUT}"></label>
+                    <label class="block text-xs font-bold">Password Akun *<input name="pin" required value="${DEMO_RESELLER_PIN}" aria-label="Password akun" class="${INPUT}"></label>
+                    ${bankFields()}
+                    <label class="block text-xs font-bold">Upline (Penempatan) *<select name="upline" aria-label="Upline" class="${INPUT}">${ups.map(m => `<option value="${m.id}" ${m.id === uplineId ? 'selected' : ''}>${esc(m.name)} (${m.id})</option>`).join('')}</select></label>
+                    <label class="block text-xs font-bold">Produk *<select name="product" class="${INPUT} mt-1">${productOptions()}</select></label>
+                    <label class="block text-xs font-bold">Pembelian awal (slop)<input name="qty" type="number" min="1" value="1" required class="${INPUT} mt-1"></label>
+                    ${proofField()}
+                    <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 text-xs font-bold">Batal</button><button class="${BTN}">Daftarkan</button></div>
+                </form>`;
+            const o = document.getElementById('modal-overlay');
+            o.classList.remove('hidden'); o.classList.add('flex');
+        }
+        async function handleDistRegister(e) {
+            e.preventDefault();
+            const f = e.target, v = n => f.elements[n].value.trim();
+            const proof = await readProof(f);
+            if (!proof) return;
+            const id = `PAJ-${String(state.members.length + 1).padStart(3, '0')}`;
+            const today = new Date().toISOString().slice(0, 10);
+            state.members.push({ id, name: v('nm'), phone: v('phone'), city: v('city'), uplineId: v('upline'), pin: v('pin'), bank: v('bank'), rek: v('rek'), status: 'PENDING', joinedAt: today, photo: defaultAvatar() });
+            state.transactions.push({ id: `TRX-${2001 + state.transactions.length}`, date: today, type: 'REGISTER', memberId: id, qty: Math.max(1, parseInt(v('qty')) || 1), method: 'Transfer BSI', note: 'Didaftarkan distributor', status: 'PENDING', proof, product: { ...getProduct(v('product')) } });
+            saveState(); closeModal(); uiState.distTab = 'verify'; renderRoute();
+            showToast(`Member ${id} terdaftar. Silakan verifikasi bukti pembayarannya.`);
+        }
+
+        const table = (title, heads, rows) => `<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-4">
+            <h3 class="font-bold p-4">${title}</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left">
+            <thead class="bg-slate-100"><tr>${heads.map(h => `<th class="px-4 py-2">${h}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(r => `<tr class="border-t border-slate-100">${r.map(c => `<td class="px-4 py-2">${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${heads.length}" class="p-4 text-center text-slate-400">Belum ada data.</td></tr>`}</tbody></table></div></div>`;
+        const who = id => `<b>${esc(getMember(id)?.name || id)}</b><br>${id}`;
+
+        const toShip = () => state.transactions.filter(t => t.status === 'APPROVED' && (t.ship?.status || 'DIPROSES') === 'DIPROSES').length;
+        const shipClass = v => 'w-full rounded-lg px-3 py-2 text-sm font-bold border ' + ({ DIKIRIM: 'bg-blue-100 text-blue-900 border-blue-400', DITERIMA: 'bg-emerald-100 text-emerald-900 border-emerald-400' }[v] || 'bg-amber-100 text-amber-900 border-amber-400');
+        const products = () => state.products || (state.products = [{ ...BASE_PRODUCT }]);
+        const getProduct = id => products().find(p => p.id === id) || products()[0];
+        const productName = t => esc(t.product?.name || BASE_PRODUCT.name);
+        const productOptions = () => products().map(p => `<option value="${p.id}">${esc(p.name)} (${formatRp(p.het)})</option>`).join('');
+        const COSTS = [['het', 'HET (harga jual)'], ['hpp', 'HPP Pabrikan'], ['ongkir', 'Ongkir'], ['cashback', 'Cashback Reseller'], ['fee', 'Fee Stokis (≥ 1 Ball)'], ['leveling', 'Anggaran Leveling'], ['layanan', 'Biaya Layanan']];
+
+        function productForm(p) {
+            const v = p || { ...BASE_PRODUCT, id: '', name: '' };
+            const laba = q => formatRp(calcOrder(q, v).labaKotor / q);
+            return `<form onsubmit="saveProduct(event, '${v.id}')" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+                <h3 class="font-bold">${p ? 'Edit Produk' : '+ Tambah Produk'}</h3>
+                <label class="block text-xs font-bold">Nama Produk *<input name="name" required value="${esc(v.name)}" class="${INPUT} mt-1"></label>
+                ${COSTS.map(([k, l]) => `<label class="flex justify-between items-center gap-2 text-xs">${l} (Rp/slop)<input name="${k}" type="number" min="0" required value="${v[k]}" class="w-32 border border-slate-300 rounded-lg px-2 py-1 text-right"></label>`).join('')}
+                ${p ? `<div class="text-xs bg-slate-100 rounded-lg p-2">Laba kotor/slop: eceran <b>${laba(1)}</b>, grosir <b>${laba(MIN_BALL_QTY)}</b></div>` : ''}
+                <div class="flex gap-2"><button class="${BTN} flex-1">${p ? 'Simpan Perubahan' : 'Tambah Produk'}</button>
+                ${p && p.id !== 'P1' ? `<button type="button" onclick="deleteProduct('${p.id}')" class="${BTN_NO}">Hapus</button>` : ''}</div></form>`;
+        }
+        const financeHTML = () => `<p class="text-sm text-slate-600 mb-3">Perubahan harga berlaku untuk pesanan baru. Transaksi lama tetap memakai harga saat dipesan.</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">${products().map(p => productForm(p)).join('')}${productForm()}</div>`;
+        function saveProduct(e, id) {
+            e.preventDefault();
+            const f = e.target.elements;
+            const data = { name: e.target.querySelector('[name=name]').value.replace(/[<>"]/g, '').trim() };
+            if (!data.name) return showToast('Nama produk wajib diisi.', 'error');
+            COSTS.forEach(([k]) => data[k] = Math.max(0, Number(f[k].value) || 0));
+            if (id) Object.assign(getProduct(id), data);
+            else products().push({ id: 'P' + Date.now(), ...data });
+            saveState(); renderDistTabContent(); showToast(`Produk ${data.name} disimpan.`);
+        }
+        function deleteProduct(id) {
+            showModal('Hapus Produk?', `<b>${esc(getProduct(id).name)}</b> tidak bisa dipesan lagi. Riwayat transaksinya tetap tersimpan.`, () => {
+                state.products = products().filter(p => p.id !== id); saveState(); renderDistTabContent();
+            }, 'Ya, Hapus', BTN_NO);
+        }
+
+        function shippingHTML() {
+            const rows = state.transactions.filter(t => t.status === 'APPROVED').sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id, undefined, { numeric: true })).map(t => {
+                const sh = t.ship || {};
+                return [`<b>${t.id}</b><br>${t.date}`, who(t.memberId), `${t.qty} slop<br>${productName(t)}`,
+                    `<select id="sh-st-${t.id}" aria-label="Status" onchange="this.className=shipClass(this.value)" class="${shipClass(sh.status)}">${Object.entries(SHIP).map(([k, l]) => `<option value="${k}" ${k === (sh.status || 'DIPROSES') ? 'selected' : ''}>${l}</option>`).join('')}</select>`,
+                    `<input id="sh-rs-${t.id}" value="${esc(sh.resi)}" placeholder="Kurir / no. resi" class="${INPUT} min-w-[10rem]">`,
+                    `<button onclick="saveShip('${t.id}')" class="${BTN}">Simpan</button>`];
+            });
+            return table('Status Pengiriman Barang', ['Transaksi', 'Member', 'Qty', 'Status', 'Kurir / Resi', 'Aksi'], rows);
+        }
+        function saveShip(id) {
+            const t = state.transactions.find(x => x.id === id);
+            t.ship = { status: document.getElementById('sh-st-' + id).value, resi: document.getElementById('sh-rs-' + id).value.trim() };
+            saveState(); showToast(`Pengiriman ${id} diperbarui: ${SHIP[t.ship.status]}.`); renderRoute();
+        }
+        const shipInfo = t => t.status !== 'APPROVED' ? '' : `<div class="text-[10px] text-slate-500">Kirim: ${SHIP[t.ship?.status || 'DIPROSES']} ${esc(t.ship?.resi)}</div>`;
+
+        // Saldo = total perolehan dikurangi pengajuan yang menunggu atau disetujui
+        function balanceOf(memberId, type) {
+            const used = claims().filter(c => c.memberId === memberId && c.type === type && c.status !== 'REJECTED').reduce((a, c) => a + c.amount, 0);
+            return getMemberStats(memberId)[CLAIM_TYPES[type][1]] - used;
+        }
+        function resClaimHTML(me) {
+            const ok = me.bank && me.rek;
+            const cards = Object.entries(CLAIM_TYPES).map(([type, [label]]) => {
+                const bal = balanceOf(me.id, type);
+                return `<form onsubmit="submitClaim(event, '${type}')" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+                    <div class="text-xs font-bold text-slate-500">Saldo ${label}</div><div class="text-xl font-bold text-emerald-800">${formatRp(bal)}</div>
+                    <input name="amount" type="number" min="1" max="${bal}" required placeholder="Jumlah (Rp)" class="${INPUT}" ${ok && bal > 0 ? '' : 'disabled'}
+                        oninput="if (+this.value > ${bal}) { this.value = ${bal}; showToast('Jumlah disesuaikan dengan saldo.', 'info'); }">
+                    <button class="${BTN} w-full disabled:opacity-40" ${ok && bal > 0 ? '' : 'disabled'}>Ajukan Pencairan</button></form>`;
+            }).join('');
+            const rows = claims().filter(c => c.memberId === me.id).reverse().map(c => [c.date, CLAIM_TYPES[c.type][0], formatRp(c.amount), esc(c.account), LABEL[c.status] + claimProofBtn(c)]);
+            const bank = `<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 text-sm">${ok ? `Rekening tujuan: <b>${esc(me.bank)} ${esc(me.rek)}</b> a.n. ${esc(me.name)}` : 'Bank dan nomor rekening belum diisi.'}
+                <button onclick="uiState.resTab='profile'; renderResTabContent();" class="ml-2 text-blue-700 font-bold underline">Ubah di Profil</button></div>`;
+            return bank + `<div class="grid md:grid-cols-3 gap-4 mb-4">${cards}</div>` + table('Riwayat Pengajuan', ['Tanggal', 'Jenis', 'Jumlah', 'Rekening', 'Status'], rows);
+        }
+        function submitClaim(e, type) {
+            e.preventDefault();
+            const memberId = getResSession().memberId;
+            const amount = Number(e.target.elements.amount.value);
+            const me = getMember(memberId);
+            if (!me.bank || !me.rek) return showToast('Lengkapi rekening di Profil Saya.', 'error');
+            if (!(amount > 0 && amount <= balanceOf(memberId, type))) return showToast('Jumlah melebihi saldo.', 'error');
+            claims().push({ id: `CLM-${1001 + claims().length}`, memberId, type, amount, account: `${me.bank} ${me.rek} a.n. ${me.name}`, date: new Date().toISOString().slice(0, 10), status: 'PENDING' });
+            saveState(); renderResTabContent(); showToast('Pengajuan terkirim, menunggu verifikasi distributor.');
+        }
+        function distClaimsHTML() {
+            const rows = claims().slice().reverse().map(c => [`<b>${c.id}</b><br>${c.date}`, who(c.memberId), CLAIM_TYPES[c.type][0], formatRp(c.amount), esc(c.account),
+                c.status === 'PENDING' ? `<div class="flex gap-1"><button onclick="decideClaim('${c.id}','APPROVED')" class="${BTN}">Setujui</button><button onclick="decideClaim('${c.id}','REJECTED')" class="${BTN_NO}">Tolak</button></div>` : LABEL[c.status] + claimProofBtn(c)]);
+            return table('Verifikasi Pencairan', ['Pengajuan', 'Member', 'Jenis', 'Jumlah', 'Rekening', 'Status / Aksi'], rows);
+        }
+        function defaultAvatar() {
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#d1fae5"/><circle cx="48" cy="36" r="18" fill="#047857"/><path d="M16 90a32 30 0 0 1 64 0z" fill="#047857"/></svg>';
+            return 'data:image/svg+xml,' + encodeURIComponent(svg);
+        }
+        // Mengisi data dummy hanya pada atribut yang masih kosong
+        function withDummy(data) {
+            const banks = ['BSI', 'BCA', 'BRI', 'BNI', 'Mandiri', 'BJB'];
+            data.members.forEach((m, i) => {
+                m.bank = m.bank || banks[i % banks.length];
+                m.rek = m.rek || '99' + String(i + 1).padStart(8, '0');
+                m.photo = m.photo || defaultAvatar();
+            });
+            return data;
+        }
+        function viewProfile(id) {
+            const m = getMember(id), st = getMemberStats(id), up = getMember(m.uplineId);
+            const rows = [['ID / Level', `${m.id} / L${getMemberDepth(id)}`], ['Nomor HP', esc(m.phone)], ['Kota / Pesantren', esc(m.city)],
+                ['Upline', up ? `${esc(up.name)} (${up.id})` : '-'], ['Status', `${m.status === 'ACTIVE' ? 'Aktif' : 'Menunggu verifikasi'}${st.isStokis ? ', Stokis' : ''}`],
+                ['Bergabung', m.joinedAt], ['Bank', esc(m.bank)], ['No. Rekening', esc(m.rek)], ['Downline Langsung', `${getDirectDownlines(id).length}/5`],
+                ['Total Slop', st.totalSlop], ['Bonus Titik', formatRp(st.totalBonus)], ['Total Cashback', formatRp(st.totalCashback)], ['Total Fee Stokis', formatRp(st.totalStokis)]];
+            showModal('Profil Reseller', `<div class="max-h-[60vh] overflow-y-auto">
+                <img src="${m.photo || defaultAvatar()}" alt="Foto profil" class="w-20 h-20 rounded-full object-cover mx-auto">
+                <p class="text-center font-bold text-slate-900 my-2">${esc(m.name)}</p>
+                ${rows.map(([k, v]) => `<div class="flex justify-between gap-3 border-t border-slate-100 py-1"><span class="text-slate-500">${k}</span><b class="text-right">${v}</b></div>`).join('')}</div>`, null, 'Tutup');
+        }
+
+        const BANKS = ['BSI', 'BCA', 'BRI', 'BNI', 'Mandiri', 'BTN', 'BJB', 'CIMB Niaga', 'Danamon', 'Permata', 'Muamalat', 'SeaBank', 'Bank Jago'];
+        const bankFields = (m = {}) => `<label class="block text-xs font-bold">Nama Bank *
+            <select name="bank" required class="${INPUT} mt-1"><option value="">Pilih bank</option>${BANKS.map(b => `<option ${b === m.bank ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
+            <label class="block text-xs font-bold">Nomor Rekening *
+            <input name="rek" required inputmode="numeric" pattern="[0-9]{5,20}" title="5 sampai 20 angka" value="${esc(m.rek)}" class="${INPUT} mt-1"></label>`;
+        const profileHTML = me => `<form onsubmit="saveProfile(event)" class="bg-white rounded-2xl border border-slate-200 p-5 max-w-lg mx-auto space-y-3">
+            <h3 class="font-bold">Profil Saya (${me.id})</h3>
+            ${me.photo ? `<img src="${me.photo}" alt="Foto profil" class="w-24 h-24 rounded-full object-cover">` : ''}
+            <label class="block text-xs font-bold">Upload Foto<input type="file" name="photo" accept="image/*" class="${INPUT} mt-1"></label>
+            ${[['name', 'Nama Lengkap'], ['phone', 'Nomor HP'], ['city', 'Kota / Pesantren']].map(([k, l]) => `<label class="block text-xs font-bold">${l} *<input name="${k}" required value="${esc(me[k])}" class="${INPUT} mt-1"></label>`).join('')}
+            ${bankFields(me)}
+            <button class="${BTN} w-full">Simpan Profil</button></form>`;
+        async function saveProfile(e) {
+            e.preventDefault();
+            const f = e.target, me = getMember(getResSession().memberId);
+            const v = n => f.elements[n].value.replace(/[<>"]/g, '').trim();
+            if (!v('name') || !v('phone') || !v('city')) return showToast('Biodata tidak boleh kosong.', 'error');
+            if (state.members.some(m => m.id !== me.id && m.phone === v('phone'))) return showToast('Nomor HP sudah dipakai member lain.', 'error');
+            let photo = me.photo;
+            if (f.elements.photo.files.length) {
+                photo = await readProof(f, 'photo', 300);
+                if (!photo) return;
+            }
+            Object.assign(me, { name: v('name'), phone: v('phone'), city: v('city'), bank: v('bank'), rek: v('rek'), photo });
+            saveState(); renderRoute(); showToast('Profil disimpan.');
+        }
+
+        const claimProofBtn = c => c.proof ? `<button onclick="viewClaimProof('${c.id}')" class="block text-xs font-bold text-blue-700 underline">Bukti transfer</button>` : '';
+        function viewClaimProof(id) {
+            const c = claims().find(x => x.id === id);
+            showModal(`Bukti Transfer ${id}`, `<p class="mb-2">${formatRp(c.amount)} ke ${esc(c.account)}</p><img src="${c.proof}" alt="Bukti transfer ${id}" class="max-h-[55vh] mx-auto">`, null, 'Tutup');
+        }
+        function openClaimApprove(c) {
+            document.getElementById('modal-content').innerHTML = `
+                <form onsubmit="handleClaimApprove(event, '${c.id}')" class="p-6 space-y-3">
+                    <h3 class="text-lg font-bold">Verifikasi Pencairan ${c.id}</h3>
+                    <p class="text-sm">${CLAIM_TYPES[c.type][0]} <b>${formatRp(c.amount)}</b> ke ${esc(c.account)}</p>
+                    <label class="block text-xs font-bold">Upload Bukti Transfer (foto/screenshot) *
+                        <input type="file" name="proof" accept="image/*" required class="${INPUT} mt-1"></label>
+                    <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 text-xs font-bold">Batal</button><button class="${BTN}">Setujui Pencairan</button></div>
+                </form>`;
+            const o = document.getElementById('modal-overlay');
+            o.classList.remove('hidden'); o.classList.add('flex');
+        }
+        async function handleClaimApprove(e, id) {
+            e.preventDefault();
+            const proof = await readProof(e.target);
+            const c = claims().find(x => x.id === id);
+            if (!proof || c.status !== 'PENDING') return;
+            Object.assign(c, { status: 'APPROVED', proof, paidAt: new Date().toISOString().slice(0, 10) });
+            saveState(); closeModal(); renderRoute(); showToast(`Pencairan ${id} disetujui, bukti transfer tersimpan.`);
+        }
+        function decideClaim(id, status) {
+            const c = claims().find(x => x.id === id);
+            if (status === 'APPROVED') return openClaimApprove(c);
+            showModal('Tolak Pencairan?', `${id}: <b>${formatRp(c.amount)}</b> ke ${esc(c.account)}. Saldo dikembalikan ke reseller.`, () => {
+                c.status = status; saveState(); renderRoute(); showToast(`Pengajuan ${id} ${LABEL[status].toLowerCase()}.`);
+            });
+        }
+
+        // Start App
+        window.addEventListener('DOMContentLoaded', renderRoute);
+    </script>
+<script src="sync.js"></script>
+</body>
+</html>

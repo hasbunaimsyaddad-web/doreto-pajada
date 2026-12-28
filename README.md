@@ -1,22 +1,12 @@
-# Doreto Pajada - Jaringan Santri
+# Doreto Pajada (data tersimpan di server)
 
-Prototipe portal distributor dan reseller (HTML statis, tanpa proses build).
+## Cara pasang
+1. Upload **seluruh isi folder** (termasuk folder `public` dan `netlify`) ke repository GitHub **Private**.
+2. Netlify: impor repository tersebut. Build command dikosongkan.
+3. Netlify > Project configuration > Environment variables, tambahkan:
+   - `ADMIN_PASSWORD` : password distributor (buat yang baru dan kuat)
+   - `SESSION_SECRET` : teks acak minimal 32 karakter
+4. Deploys > Trigger deploy (wajib setelah menambah variabel).
+5. Masuk sebagai distributor (username `pajada_admin`). Saat login pertama, data di browser itu diunggah ke server.
 
-## Isi
-- `index.html` : aplikasi
-- `netlify.toml` : konfigurasi Netlify
-
-## Upload ke GitHub
-1. Buat repository baru (disarankan **Private**), misalnya `doreto-pajada`.
-2. Pilih **uploading an existing file**, seret ketiga file (bukan file ZIP), lalu **Commit changes**.
-
-## Deploy ke Netlify
-1. Masuk ke https://app.netlify.com, pilih menambah proyek baru dengan mengimpor dari Git.
-2. Pilih GitHub dan repository tadi.
-3. Build command dikosongkan, publish directory `.`, lalu Deploy.
-
-Setiap perubahan `index.html` di GitHub akan ter-deploy otomatis.
-
-## Batasan
-Ini prototipe. Data tersimpan di localStorage masing-masing browser, dan akun serta kata sandi demo
-terbaca di kode. Jangan dipakai untuk data atau transaksi asli.
+Drag-and-drop ke Netlify tidak bisa dipakai karena server function harus di-build dari Git.
